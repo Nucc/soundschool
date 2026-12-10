@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chord Room</title>
+<meta name="claude:search" content="Chord Room is a piano practice page in English, Italian and Hungarian, with note names in each language (C D E, Do Re Mi, or C D E with H and B). On Chords, pick a root and chord type to see the keys, hear the chord and build chord sequences. On Scales, type or pick a scale such as C major or F sharp minor to see which keys to press with fingering, practise it by tapping the keys, and learn patterns like step recipes, relative keys and the circle of fifths.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: sticky "music stand" on the left (picker + big keyboard), scrolling score on the right.
+   Two pages (Chords, Scales) switched by tabs and #chords / #scales; three languages with their own note names. */
+:root { color-scheme: light; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
+:root {
+  --bg: #eef0f4;
+  --surface: #ffffff;
+  --surface-2: #f6f7fa;
+  --ink: #14161b;
+  --muted: #5b6170;
+  --line: #dde0e7;
+  --accent: #2f5bd3;
+  --accent-soft: #e3e9fb;
+  --accent-ink: #ffffff;
+  --root: #e3a21a;
+  --root-ink: #1b1405;
+  --ivory: #fcfcf9;
+  --ebony: #1c1e24;
+  --key-line: #c4c8d1;
+  --t: #1f8a5b; --s: #b4610f; --d: #c2304a;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --surface: #171a20; --surface-2: #1d2128; --ink: #eceef3; --muted: #9ba2b0;
+    --line: #2a2f39; --accent: #6f90f2; --accent-soft: #1f2a48; --accent-ink: #0b1020;
+    --root: #f2b93b; --root-ink: #1b1405; --ivory: #e6e6e1; --ebony: #08090b; --key-line: #7d828c;
+    --t: #4cc28d; --s: #e69a4a; --d: #ef6b82; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #171a20; --surface-2: #1d2128; --ink: #eceef3; --muted: #9ba2b0;
+  --line: #2a2f39; --accent: #6f90f2; --accent-soft: #1f2a48; --accent-ink: #0b1020;
+  --root: #f2b93b; --root-ink: #1b1405; --ivory: #e6e6e1; --ebony: #08090b; --key-line: #7d828c;
+  --t: #4cc28d; --s: #e69a4a; --d: #ef6b82; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top .wrap { display: flex; align-items: baseline; gap: 10px 14px; flex-wrap: wrap; padding-block: 22px 14px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; margin: 0; }
+.tag { color: var(--muted); margin: 0; }
+.views { display: flex; gap: 3px; margin-left: auto; align-self: center; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.views a { padding: 7px 18px; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; }
+.views a:hover { color: var(--ink); }
+.views a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.views a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.langs { align-self: center; }
+
+.layout { display: grid; gap: 20px; padding-block: 4px 48px; }
+@media (min-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  .stand { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+}
+.stand, .score { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+
+.label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; }
+.picker { display: grid; gap: 14px; }
+.roots { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+@media (max-width: 560px) { .roots { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.root-btn { font-family: var(--font-mono); font-weight: 700; font-size: 14px; padding: 9px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; white-space: nowrap; overflow: hidden; }
+:root[lang="it"] .root-btn, :root[lang="hu"] .root-btn { font-size: 12px; letter-spacing: -0.02em; }
+.root-btn.blk { background: var(--ebony); color: var(--ivory); border-color: var(--ebony); }
+.root-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.root-btn:hover { border-color: var(--accent); }
+
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: 7px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.seg.small button { padding: 5px 11px; font-size: 13px; }
+
+.stage-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.kicker { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+#chordSym { font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 7vw, 64px); line-height: 1; letter-spacing: -0.03em; margin: 4px 0 2px; }
+#chordName { margin: 0; color: var(--muted); }
+#chordAbout { margin: 10px 0 0; max-width: 60ch; }
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.play { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 10px 20px 10px 16px; font-weight: 600; cursor: pointer; }
+.play:hover { filter: brightness(1.08); }
+.play svg { width: 14px; height: 14px; fill: currentColor; }
+
+.tones { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px; }
+.tone { display: grid; justify-items: center; min-width: 52px; padding: 6px 10px; border-radius: 10px; background: var(--accent-soft); }
+.tone b { font-family: var(--font-mono); font-size: 18px; }
+.tone span { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.tone.is-root { background: color-mix(in srgb, var(--root) 25%, transparent); }
+
+.kb-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#mainKb { display: block; width: 100%; min-width: 520px; height: auto; }
+.hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.legend { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+.key { stroke: var(--key-line); stroke-width: 1; transition: fill 120ms; }
+.key.white { fill: var(--ivory); }
+.key.black { fill: var(--ebony); stroke: var(--ebony); }
+.key.on { fill: var(--accent); }
+.key.root { fill: var(--root); }
+.key.ping { fill: color-mix(in srgb, var(--accent) 55%, white); }
+.key.root.ping { fill: color-mix(in srgb, var(--root) 55%, white); }
+.interactive .key { cursor: pointer; }
+.kl { font-family: var(--font-mono); font-weight: 700; text-anchor: middle; pointer-events: none; }
+.kl.on { fill: var(--accent-ink); }
+.kl.root { fill: var(--root-ink); }
+.kl.c { fill: #8a8f99; font-weight: 500; }
+
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.01em; margin: 0 0 4px; text-wrap: balance; }
+h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 20px 0 8px; }
+.sub { color: var(--muted); margin: 0 0 12px; }
+
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.var { width: 100%; display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 190px); align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.var:hover { border-color: var(--accent); }
+.var[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.var .sym { font-family: var(--font-mono); font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.var .nm { font-weight: 500; }
+.var .nt { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.var svg { width: 100%; height: auto; display: block; }
+@media (max-width: 520px) {
+  .var { grid-template-columns: 78px minmax(0, 1fr); }
+  .var svg { grid-column: 1 / -1; }
+}
+
+.funcs { display: grid; gap: 8px; }
+.func { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; border-left: 4px solid var(--fc); }
+.func .role { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fc); }
+.func .desc { font-size: 13px; color: var(--muted); grid-column: 1 / -1; margin: 0; }
+.func .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: start; }
+.func .big { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.func .big small { font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+.chip { font-family: var(--font-mono); font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
+.chip:hover, .chip[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; cursor: pointer; grid-column: 1 / -1; justify-self: start; }
+.linkbtn:hover { text-decoration: underline; }
+
+.diatonic { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 560px) { .diatonic { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.deg { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; border-top: 3px solid var(--fc); }
+.deg:hover, .deg[aria-current="true"] { border-color: var(--accent); border-top-color: var(--fc); background: var(--accent-soft); }
+.deg .rn { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.deg .cs { font-family: var(--font-mono); font-weight: 700; font-size: 13px; overflow-wrap: anywhere; text-align: center; }
+.deg .fn { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: var(--fc); }
+.prog { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.prog .play { padding: 8px 16px 8px 13px; font-size: 14px; }
+.ft-t { --fc: var(--t); } .ft-s { --fc: var(--s); } .ft-d { --fc: var(--d); }
+
+.tsd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tsd-btn { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--fc) 45%, var(--line)); border-top: 4px solid var(--fc);
+  background: color-mix(in srgb, var(--fc) 9%, var(--surface)); }
+.tsd-btn:hover, .tsd-btn[aria-current="true"] { background: color-mix(in srgb, var(--fc) 20%, var(--surface)); }
+.tsd-btn[aria-current="true"] { box-shadow: 0 0 0 2px var(--fc); }
+.tsd-btn .role { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fc); overflow-wrap: anywhere; }
+.tsd-btn .cs { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.1; overflow-wrap: anywhere; }
+.tsd-btn .rn { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+@media (max-width: 420px) { .tsd-btn .role { font-size: 10px; letter-spacing: 0.03em; } .tsd-btn .cs { font-size: 22px; } }
+.fn-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: middle; color: var(--surface); background: var(--fc); }
+
+kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 5px;
+  border: 1px solid var(--key-line); border-bottom-width: 2px; background: var(--surface-2); color: var(--ink); }
+.keys-help { display: grid; gap: 8px; }
+.kh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.kh-row .label { margin: 0; min-width: 84px; }
+.kh { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.kh.txt { font-family: var(--font-body); font-weight: 500; color: var(--muted); }
+.deg kbd { font-size: 10px; padding: 2px 5px; }
+.tsd-btn kbd { font-size: 10px; padding: 2px 5px; margin-left: 4px; }
+.seq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px; }
+.seq-arrow { color: var(--muted); }
+.seq-empty { color: var(--muted); font-size: 14px; margin: 0; }
+.seq-chip[aria-current="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.ghost { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; color: var(--muted); }
+.ghost:hover { border-color: var(--accent); color: var(--ink); }
+.ghost[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+/* Scales page */
+.sfind { display: flex; gap: 8px; }
+.sfind input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.sfind input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sfind-msg { font-size: 13px; color: var(--muted); margin: -6px 0 0; }
+.sfind-msg[data-bad] { color: var(--d); }
+.stypes { display: grid; gap: 8px; }
+.stypes .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.stypes .grp .label { margin: 0; min-width: 130px; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#sTitle { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 6vw, 56px); line-height: 1; letter-spacing: -0.03em; margin: 4px 0 2px; }
+.about { margin: 10px 0 0; max-width: 60ch; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 16px 0 14px; }
+.steps .tone { min-width: 44px; padding: 6px 8px; }
+.step { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); padding: 0 1px; }
+.step.h { color: var(--d); }
+.step.wh { color: var(--s); }
+#scaleKb { display: block; width: 100%; min-width: 440px; height: auto; }
+.key.done { fill: var(--t); }
+.key.miss { fill: var(--d); }
+.key.hintk { fill: color-mix(in srgb, var(--accent) 40%, var(--ivory)); }
+.fgc { fill: var(--surface); stroke: var(--key-line); }
+.fg { font-family: var(--font-mono); font-weight: 700; text-anchor: middle; pointer-events: none; fill: var(--ink); }
+.practice { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.practice p { margin: 0; font-weight: 500; }
+.pats { display: grid; gap: 10px; }
+.pat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; border-left: 4px solid var(--fc, var(--accent)); }
+.pat h4 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.pat p { margin: 0; color: var(--muted); font-size: 14px; }
+.pat .nts { font-family: var(--font-mono); font-weight: 700; color: var(--ink); white-space: nowrap; }
+.pat .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.cof { display: block; width: 100%; max-width: 380px; margin: 0 auto; height: auto; }
+.cof path { stroke: var(--line); cursor: pointer; }
+.cof .o { fill: var(--surface-2); }
+.cof .i { fill: var(--surface); }
+.cof path:hover { fill: var(--accent-soft); }
+.cof path.cur { fill: var(--accent); }
+.cof text { font-family: var(--font-mono); font-weight: 700; text-anchor: middle; pointer-events: none; fill: var(--ink); }
+.cof text.sig { font-weight: 500; fill: var(--muted); }
+.cof text.cur { fill: var(--accent-ink); }
+.cof text.mid { font-family: var(--font-display); }
+.cof tspan.sig { fill: var(--muted); font-weight: 500; }
+.cof tspan.cur { fill: var(--accent-ink); }
+
+@media (prefers-reduced-motion: reduce) { .key { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand">Chord Room</p>
+    <p class="tag" id="tagline"></p>
+    <nav class="views" data-ta="nav.pages" aria-label="Pages">
+      <a href="#chords" id="navChords" data-t="nav.chords">Chords</a>
+      <a href="#scales" id="navScales" data-t="nav.scales">Scales</a>
+    </nav>
+    <div class="seg small langs" id="langSeg" role="group" data-ta="lang.label" aria-label="Language">
+      <button data-lang="en" lang="en">English</button>
+      <button data-lang="it" lang="it">Italiano</button>
+      <button data-lang="hu" lang="hu">Magyar</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap layout" id="chordsView">
+  <div class="stand">
+    <section class="panel picker" data-ta="ctype">
+      <div>
+        <p class="label" data-t="root">Root note</p>
+        <div class="roots" id="roots"></div>
+      </div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap">
+        <div>
+          <p class="label" data-t="ctype">Chord type</p>
+          <div class="seg" id="qualitySeg">
+            <button id="q-major" data-q="major" data-t="q.major">Major</button>
+            <button id="q-minor" data-q="minor" data-t="q.minor">Minor</button>
+          </div>
+        </div>
+        <div>
+          <p class="label" data-t="playback">Playback</p>
+          <div class="seg" id="modeSeg">
+            <button id="m-together" data-m="together" data-t="m.together">Together</button>
+            <button id="m-arp" data-m="arp" data-t="m.arp">One by one</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="label" id="tsdTitle"></p>
+      <div class="tsd" id="tsdRow"></div>
+    </section>
+
+    <section class="panel" aria-live="polite">
+      <div class="stage-head">
+        <div>
+          <div class="kicker" id="chordKicker"></div>
+          <div id="chordSym"></div>
+          <p id="chordName"></p>
+        </div>
+        <div class="controls">
+          <button class="play" id="playBtn"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0.5 L9.5 5 L1 9.5 Z"/></svg><span data-t="playChord">Play chord</span></button>
+        </div>
+      </div>
+      <p id="chordAbout"></p>
+      <div class="tones" id="tones"></div>
+      <div class="kb-scroll"><svg id="mainKb" class="interactive" role="img" aria-label="Piano"></svg></div>
+      <p class="hint">
+        <span class="legend"><i class="sw" style="background:var(--root)"></i><span data-t="lg.root">Root note</span></span>
+        <span class="legend"><i class="sw" style="background:var(--accent)"></i><span data-t="lg.other">Other chord notes</span></span>
+        <span data-t="kb.hint"></span>
+      </p>
+    </section>
+  </div>
+
+  <div class="score">
+    <section class="panel">
+      <h2 data-t="seq.h">Play a sequence</h2>
+      <p class="sub" data-t="seq.sub"></p>
+      <div class="keys-help" id="keysHelp"></div>
+      <h3 data-t="seq.your">Your sequence</h3>
+      <div class="seq" id="seqList"></div>
+      <div class="prog">
+        <button class="play" id="seqPlay"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0.5 L9.5 5 L1 9.5 Z"/></svg><span data-t="seq.play">Play sequence</span></button>
+        <div class="seg small" id="tempoSeg">
+          <button id="tempo-slow" data-tempo="slow" data-t="slow">Slow</button>
+          <button id="tempo-medium" data-tempo="medium" data-t="medium">Medium</button>
+          <button id="tempo-fast" data-tempo="fast" data-t="fast">Fast</button>
+        </div>
+        <button class="ghost" id="seqUndo" data-t="seq.undo">Remove last</button>
+        <button class="ghost" id="seqClear" data-t="seq.clear">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="varTitle"></h2>
+      <p class="sub" data-t="var.sub"></p>
+      <ol class="list" id="varList"></ol>
+      <h3 data-t="inv.h">Inversions of the triad</h3>
+      <p class="sub" style="font-size:13px" data-t="inv.sub"></p>
+      <ol class="list" id="invList"></ol>
+    </section>
+
+    <section class="panel">
+      <h2 id="keyTitle"></h2>
+      <p class="sub" data-t="key.sub"></p>
+      <div class="funcs" id="funcs"></div>
+      <h3 data-t="diat.h">All chords in the key</h3>
+      <div class="diatonic" id="diatonic"></div>
+      <div class="prog">
+        <button class="play" id="progBtn"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0.5 L9.5 5 L1 9.5 Z"/></svg><span id="progLabel"></span></button>
+        <span class="hint" style="margin:0">
+          <span class="legend"><i class="sw" style="background:var(--t)"></i><span data-t="lg.T"></span></span>
+          <span class="legend"><i class="sw" style="background:var(--s)"></i><span data-t="lg.S"></span></span>
+          <span class="legend"><i class="sw" style="background:var(--d)"></i><span data-t="lg.D"></span></span>
+        </span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main class="wrap layout" id="scalesView" hidden>
+  <div class="stand">
+    <section class="panel picker">
+      <form class="sfind" id="sFind" autocomplete="off">
+        <input id="sInput" type="text" data-tp="sc.ph" data-ta="sc.ph" placeholder="Type a scale" enterkeyhint="go">
+        <button class="play" type="submit"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0.5 L9.5 5 L1 9.5 Z"/></svg><span data-t="sc.show">Show</span></button>
+      </form>
+      <p class="sfind-msg" id="sMsg"></p>
+      <div><p class="label" data-t="root">Root note</p><div class="roots" id="sRoots"></div></div>
+      <div class="stypes" id="sTypes"></div>
+    </section>
+
+    <section class="panel" aria-live="polite">
+      <div class="stage-head">
+        <div>
+          <div class="kicker" id="sKicker"></div>
+          <div id="sTitle"></div>
+        </div>
+        <div class="controls">
+          <button class="play" id="sPlay"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0.5 L9.5 5 L1 9.5 Z"/></svg><span data-t="sc.playUD">Play up &amp; down</span></button>
+          <button class="ghost" id="sPractice" aria-pressed="false" data-t="sc.practice">Practice</button>
+        </div>
+      </div>
+      <p class="about" id="sAbout"></p>
+      <div class="steps" id="sSteps"></div>
+      <div class="kb-scroll"><svg id="scaleKb" class="interactive" role="img" aria-label="Piano"></svg></div>
+      <div class="practice" id="sPr" hidden>
+        <p id="sPrMsg"></p>
+        <div class="controls">
+          <button class="ghost" id="sPrHint" data-t="pr.hint">Show next key</button>
+          <button class="ghost" id="sPrAgain" data-t="pr.again">Again</button>
+          <button class="ghost" id="sPrStop"></button>
+        </div>
+      </div>
+      <div class="prog">
+        <div class="seg small" id="sHand">
+          <button data-hand="R" data-t="hand.R">Right hand</button>
+          <button data-hand="L" data-t="hand.L">Left hand</button>
+          <button data-hand="off" data-t="hand.off">No fingers</button>
+        </div>
+        <div class="seg small" id="sSpeed">
+          <button data-sspeed="slow" data-t="slow">Slow</button>
+          <button data-sspeed="medium" data-t="medium">Medium</button>
+          <button data-sspeed="fast" data-t="fast">Fast</button>
+        </div>
+      </div>
+      <p class="hint" id="sHint"></p>
+    </section>
+  </div>
+
+  <div class="score">
+    <section class="panel">
+      <h2 data-t="cof.h">Circle of fifths</h2>
+      <p class="sub" data-t="cof.sub"></p>
+      <svg class="cof" id="sCof" viewBox="0 0 320 320" role="img" data-ta="cof.h" aria-label="Circle of fifths"></svg>
+    </section>
+    <section class="panel">
+      <h2 id="sPatTitle"></h2>
+      <p class="sub" data-t="pat.sub"></p>
+      <div class="pats" id="sPats"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+// Languages: the words of both pages, and note names as each language says them.
+const I18N = (() => {
+  const LANGS = ['en', 'it', 'hu'];
+  let lang = 'en';
+  try {
+    const s = localStorage.getItem('chordroom-lang');
+    if (LANGS.includes(s)) lang = s;
+    else { const n = (navigator.language || '').slice(0, 2).toLowerCase(); if (LANGS.includes(n)) lang = n; }
+  } catch (e) {}
+
+  const LET = ['C','D','E','F','G','A','B'];
+  const ACC = { '-2':'𝄫', '-1':'♭', '0':'', '1':'♯', '2':'𝄪' };
+  const IT = ['Do','Re','Mi','Fa','Sol','La','Si'];
+  const HU = ['C','D','E','F','G','A','H'];
+  // A note by its letter (0 = C … 6 = B) and accidental (-2 … 2), in the current language
+  function note(L, a = 0) {
+    if (lang === 'it') return IT[L] + (ACC[a] ?? '');
+    if (lang === 'hu') {
+      const b = HU[L];
+      if (a > 0) return b + 'isz'.repeat(a);
+      if (a < 0) {
+        if (L === 6 && a === -1) return 'B';
+        const one = L === 2 || L === 5 ? 'sz' : 'esz';
+        return b + one + (a < -1 ? (L === 5 ? 'asz' : 'esz') : '');
+      }
+      return b;
+    }
+    return LET[L] + (ACC[a] ?? '');
+  }
+  // An English name such as "E♭" in the current language
+  function ne(s) {
+    const L = LET.indexOf(s[0]), r = s.slice(1);
+    return note(L, r === '♯' ? 1 : r === '♭' ? -1 : r === '𝄪' ? 2 : r === '𝄫' ? -2 : 0);
+  }
+
+  const D = {
+    'tag.chords': ['Pick a chord, see the keys, hear how it sounds.', 'Scegli un accordo, guarda i tasti, ascolta come suona.', 'Válassz akkordot, nézd meg a billentyűket, hallgasd meg, hogyan szól.'],
+    'tag.scales': ['Name a scale, see the keys, learn the patterns.', 'Scrivi una scala, guarda i tasti, impara gli schemi.', 'Írj be egy skálát, nézd meg a billentyűket, tanuld meg a mintákat.'],
+    'nav.chords': ['Chords', 'Accordi', 'Akkordok'],
+    'nav.scales': ['Scales', 'Scale', 'Skálák'],
+    'nav.pages': ['Pages', 'Pagine', 'Oldalak'],
+    'lang.label': ['Language', 'Lingua', 'Nyelv'],
+    'root': ['Root note', 'Nota fondamentale', 'Alaphang'],
+    'ctype': ['Chord type', 'Tipo di accordo', 'Akkord típusa'],
+    'q.major': ['Major', 'Maggiore', 'Dúr'],
+    'q.minor': ['Minor', 'Minore', 'Moll'],
+    'playback': ['Playback', 'Riproduzione', 'Lejátszás'],
+    'm.together': ['Together', 'Insieme', 'Együtt'],
+    'm.arp': ['One by one', 'Una alla volta', 'Egyenként'],
+    'sel': ['Selected chord', 'Accordo scelto', 'Kiválasztott akkord'],
+    'playChord': ['Play chord', 'Suona l’accordo', 'Akkord lejátszása'],
+    'lg.root': ['Root note', 'Fondamentale', 'Alaphang'],
+    'lg.other': ['Other chord notes', 'Altre note dell’accordo', 'Az akkord többi hangja'],
+    'kb.hint': ['Click any key to hear a single note. C4 is middle C.', 'Clicca un tasto per sentire una nota. Do4 è il Do centrale.', 'Kattints egy billentyűre, hogy halld a hangját. A C4 a középső C.'],
+    'seq.h': ['Play a sequence', 'Suona una sequenza', 'Akkordsor'],
+    'seq.sub': ['Use your computer keyboard to play chords. Every chord you play, by key or by click, is added to your sequence.', 'Usa la tastiera del computer per suonare gli accordi. Ogni accordo che suoni, con un tasto o un clic, si aggiunge alla tua sequenza.', 'A számítógép billentyűzetével is játszhatsz akkordokat. Minden akkord, amit billentyűvel vagy kattintással játszol, bekerül az akkordsorodba.'],
+    'seq.your': ['Your sequence', 'La tua sequenza', 'Az akkordsorod'],
+    'seq.play': ['Play sequence', 'Suona la sequenza', 'Akkordsor lejátszása'],
+    'slow': ['Slow', 'Lento', 'Lassú'], 'medium': ['Medium', 'Medio', 'Közepes'], 'fast': ['Fast', 'Veloce', 'Gyors'],
+    'seq.undo': ['Remove last', 'Togli l’ultimo', 'Utolsó törlése'],
+    'seq.clear': ['Clear', 'Svuota', 'Törlés'],
+    'seq.empty': ['Nothing yet. Try pressing 1, 4, 5, 1, then P to play it back.', 'Ancora niente. Prova a premere 1, 4, 5, 1, poi P per riascoltare.', 'Még üres. Nyomd meg: 1, 4, 5, 1, majd P a visszajátszáshoz.'],
+    'seq.kicker': [(i, n) => `Your sequence · chord ${i} of ${n}`, (i, n) => `La tua sequenza · accordo ${i} di ${n}`, (i, n) => `Akkordsorod · ${i}/${n}. akkord`],
+    'var.title': [k => `Variations of ${k}`, k => `Varianti di ${k}`, k => `${k} változatai`],
+    'var.sub': ['Tap a row to show it on the big keyboard and hear it.', 'Tocca una riga per vederla sulla tastiera grande e ascoltarla.', 'Koppints egy sorra, hogy megjelenjen a nagy billentyűzeten és megszólaljon.'],
+    'inv.h': ['Inversions of the triad', 'Rivolti della triade', 'A hármashangzat fordításai'],
+    'inv.sub': ['Same notes, different bottom note. Useful for smooth movement between chords.', 'Stesse note, nota più bassa diversa. Utili per passare dolcemente da un accordo all’altro.', 'Ugyanazok a hangok, más a legmélyebb. Segít simán átmenni egyik akkordról a másikra.'],
+    'key.title': [k => `The key of ${k}`, k => `La tonalità di ${k}`, k => `${k} hangnem`],
+    'key.sub': ['Every key has three main chords. Most songs move between these.', 'Ogni tonalità ha tre accordi principali. La maggior parte delle canzoni si muove tra questi.', 'Minden hangnemnek három fő akkordja van. A legtöbb dal ezek között mozog.'],
+    'diat.h': ['All chords in the key', 'Tutti gli accordi della tonalità', 'A hangnem összes akkordja'],
+    'tsd.title': [k => `Tonic, subdominant and dominant in ${k}`, k => `Tonica, sottodominante e dominante in ${k}`, k => `Tonika, szubdomináns és domináns: ${k}`],
+    'prog.play': [p => `Play ${p}`, p => `Suona ${p}`, p => `Lejátszás: ${p}`],
+    'prog.kicker': [(p, i, rn) => `Progression ${p} · step ${i} of 4 (${rn})`, (p, i, rn) => `Giro ${p} · passo ${i} di 4 (${rn})`, (p, i, rn) => `${p} menet · ${i}/4. lépés (${rn})`],
+    'lg.T': ['T tonic', 'T tonica', 'T tonika'], 'lg.S': ['S subdominant', 'S sottodominante', 'S szubdomináns'], 'lg.D': ['D dominant', 'D dominante', 'D domináns'],
+    'role.T': ['Tonic', 'Tonica', 'Tonika'], 'role.S': ['Subdominant', 'Sottodominante', 'Szubdomináns'], 'role.D': ['Dominant', 'Dominante', 'Domináns'],
+    'short.T': ['Tonic', 'Tonica', 'Tonika'], 'short.S': ['Subdom.', 'Sottodom.', 'Szubdom.'], 'short.D': ['Dominant', 'Dominante', 'Domináns'],
+    'hint.T': ['home', 'casa', 'otthon'], 'hint.S': ['moves away', 'si allontana', 'eltávolodik'], 'hint.D': ['pulls home', 'riporta a casa', 'hazahúz'],
+    'fn.kicker': [(r, rn, k) => `${r} (${rn}) of ${k}`, (r, rn, k) => `${r} (${rn}) di ${k}`, (r, rn, k) => `${r} (${rn}) – ${k}`],
+    'deg.kicker': [(rn, k, r) => `${rn} in ${k} · ${r} function`, (rn, k, r) => `${rn} in ${k} · funzione di ${r}`, (rn, k, r) => `${rn} – ${k} · ${r} funkció`],
+    'chip.play': [s => `Play ${s}`, s => `Suona ${s}`, s => `${s} lejátszása`],
+    'explore': [s => `See all variations of ${s} →`, s => `Tutte le varianti di ${s} →`, s => `${s} összes változata →`],
+    'fn.majT': ['Home. Songs usually start and end here. It feels finished.', 'Casa. Le canzoni di solito iniziano e finiscono qui. Suona concluso.', 'Otthon. A dalok általában itt kezdődnek és végződnek. Lezártnak hangzik.'],
+    'fn.majS': ['Moves away from home with a gentle lift. Often leads to the dominant.', 'Si allontana da casa con una leggera spinta. Porta spesso alla dominante.', 'Finoman eltávolodik az otthontól. Gyakran a dominánsba vezet.'],
+    'fn.majD': [(lt, r) => `The strongest tension in the key. Its 3rd (${lt}) pulls up to ${r}. Add the ♭7 for an even stronger pull.`, (lt, r) => `La tensione più forte della tonalità. La sua terza (${lt}) sale verso ${r}. Aggiungi la ♭7 per una spinta ancora più forte.`, (lt, r) => `A hangnem legerősebb feszültsége. A terce (${lt}) felfelé, a(z) ${r} felé húz. A ♭7 hozzáadásával még erősebb.`],
+    'fn.minT': ['Home. The minor chord the song settles on.', 'Casa. L’accordo minore su cui la canzone si posa.', 'Otthon. A moll akkord, amelyen a dal megnyugszik.'],
+    'fn.minS': ['Moves away from home. Dark and heavy, often leads to the dominant.', 'Si allontana da casa. Scuro e pesante, porta spesso alla dominante.', 'Eltávolodik az otthontól. Sötét és súlyos, gyakran a dominánsba vezet.'],
+    'fn.minD': [(lt, r) => `In minor keys the dominant is usually played major (from the harmonic minor scale), so its 3rd (${lt}) pulls up to ${r}. The natural minor version (v) is softer.`, (lt, r) => `Nelle tonalità minori la dominante si suona di solito maggiore (dalla scala minore armonica), così la sua terza (${lt}) sale verso ${r}. La versione minore naturale (v) è più morbida.`, (lt, r) => `Moll hangnemben a dominánst általában dúrként játsszák (a harmonikus mollból), így a terce (${lt}) felfelé, a(z) ${r} felé húz. A természetes moll változat (v) lágyabb.`],
+    'kh.keyChords': ['Key chords', 'Accordi della tonalità', 'A hangnem akkordjai'],
+    'kh.main': ['Main chords', 'Accordi principali', 'Fő akkordok'],
+    'kh.controls': ['Controls', 'Comandi', 'Vezérlés'],
+    'kh.replay': ['replay chord', 'risuona', 'újra'],
+    'kh.play': ['play sequence', 'suona sequenza', 'akkordsor lejátszása'],
+    'kh.undo': ['remove last', 'togli l’ultimo', 'utolsó törlése'],
+    'kh.stop': ['stop', 'stop', 'állj'],
+    'space': ['Space', 'Spazio', 'Szóköz'],
+    'quality': [(r, q) => `${r} ${q}`, (r, q) => `${r} ${q === 'major' ? 'maggiore' : 'minore'}`, (r, q) => q === 'major' ? `${r}-dúr` : `${r.toLowerCase()}-moll`],
+
+    // Scales page
+    'sc.ph': ['Type a scale: C, F# minor, Bb blues…', 'Scrivi una scala: Do, Fa# minore, Sib blues…', 'Írj be egy skálát: C, fisz-moll, B blues…'],
+    'sc.show': ['Show', 'Mostra', 'Mutasd'],
+    'sc.keys': ['Press <kbd>/</kbd> to type, <kbd>Space</kbd> to hear the scale.', 'Premi <kbd>/</kbd> per scrivere, <kbd>Spazio</kbd> per ascoltare la scala.', '<kbd>/</kbd>: gépelés, <kbd>Szóköz</kbd>: a skála meghallgatása.'],
+    'grp.mm': ['Major & minor', 'Maggiore e minore', 'Dúr és moll'],
+    'grp.pb': ['Pentatonic & blues', 'Pentatonica e blues', 'Pentaton és blues'],
+    'grp.modes': ['Modes', 'Modi', 'Modusok'],
+    'sc.playUD': ['Play up & down', 'Suona su e giù', 'Fel és le'],
+    'sc.practice': ['Practice', 'Esercizio', 'Gyakorlás'],
+    'pr.hint': ['Show next key', 'Mostra il prossimo tasto', 'Következő billentyű'],
+    'pr.again': ['Again', 'Ancora', 'Újra'],
+    'pr.stop': ['Stop', 'Stop', 'Állj'],
+    'pr.close': ['Close', 'Chiudi', 'Bezár'],
+    'hand.R': ['Right hand', 'Mano destra', 'Jobb kéz'],
+    'hand.L': ['Left hand', 'Mano sinistra', 'Bal kéz'],
+    'hand.off': ['No fingers', 'Senza dita', 'Ujjrend nélkül'],
+    'pat.sub': ['Shortcuts that make this scale quicker to learn. Buttons jump to the related scale.', 'Scorciatoie per imparare questa scala più in fretta. I pulsanti portano alla scala collegata.', 'Fogások, amelyekkel gyorsabban megtanulod ezt a skálát. A gombok a kapcsolódó skálára ugranak.'],
+    'pat.title': [t => `Patterns in ${t}`, t => `Schemi di ${t}`, t => `Minták: ${t}`],
+    'cof.h': ['Circle of fifths', 'Circolo delle quinte', 'Kvintkör'],
+    'cof.sub': ['The map of all keys. Going clockwise, each key adds one sharp; anticlockwise, one flat. Outer ring: major keys. Inner ring: their relative minors, which share the same keys. At the bottom, keys with two names share a slice: sharps outside, flats inside. Tap any key to show it.', 'La mappa di tutte le tonalità. In senso orario ogni tonalità aggiunge un diesis; in senso antiorario, un bemolle. Anello esterno: tonalità maggiori. Anello interno: le relative minori, che usano gli stessi tasti. In basso, le tonalità con due nomi dividono una fetta: diesis fuori, bemolli dentro. Tocca una tonalità per mostrarla.', 'Az összes hangnem térképe. Az óramutató járása szerint minden hangnem egy kereszttel több, visszafelé egy bével. Külső gyűrű: dúr hangnemek. Belső gyűrű: a párhuzamos mollok, ugyanazokkal a billentyűkkel. Alul a kétféle nevű hangnemek egy szeleten osztoznak: kívül a keresztes, belül a bés név. Koppints egy hangnemre a megjelenítéséhez.'],
+    'cof.unit': [(n, s) => n === 0 ? 'sharps or flats' : s ? (n === 1 ? 'sharp' : 'sharps') : (n === 1 ? 'flat' : 'flats'), (n, s) => n === 0 ? 'alterazioni' : s ? 'diesis' : (n === 1 ? 'bemolle' : 'bemolli'), (n, s) => n === 0 ? 'előjegyzés' : s ? 'kereszt' : 'bé'],
+    'kicker': [(n, b) => `${n} notes · ${b ? b + ' black key' + (b > 1 ? 's' : '') : 'white keys only'}`, (n, b) => `${n} note · ${b ? b + (b > 1 ? ' tasti neri' : ' tasto nero') : 'solo tasti bianchi'}`, (n, b) => `${n} hang · ${b ? b + ' fekete billentyű' : 'csak fehér billentyűk'}`],
+    'lg.sroot': ['Root', 'Fondamentale', 'Alaphang'],
+    'lg.snotes': ['Scale notes', 'Note della scala', 'A skála hangjai'],
+    'fing.on': [R => `Circled numbers are fingers (1 thumb … 5 little finger), ${R ? 'right' : 'left'} hand going up. `, R => `I numeri nei cerchi sono le dita (1 pollice … 5 mignolo), mano ${R ? 'destra' : 'sinistra'} in salita. `, R => `A karikás számok az ujjak (1 hüvelykujj … 5 kisujj), ${R ? 'jobb' : 'bal'} kéz, felfelé. `],
+    'fing.none': [l => `Fingering is shown for major scales and the natural minor scales of ${l}. `, l => `La diteggiatura è indicata per le scale maggiori e per le minori naturali di ${l}. `, l => `Ujjrend a dúr skáláknál és ezeknél a természetes molloknál látható: ${l}. `],
+    'click': ['Click any key to hear it.', 'Clicca un tasto per ascoltarlo.', 'Kattints egy billentyűre, hogy meghalld.'],
+    'msg.bad': ['Not sure which scale that is. Try "C", "F# minor", "Bb blues" or "D dorian".', 'Non riconosco questa scala. Prova "Do", "Fa# minore", "Sib blues" o "Re dorico".', 'Nem ismerem ezt a skálát. Próbáld így: „C”, „fisz-moll”, „B blues” vagy „D dór”.'],
+    'msg.ok': [t => `Showing ${t}.`, t => `Ecco ${t}.`, t => `Megjelenítve: ${t}.`],
+    'pr.done': [n => `Done, with ${n} wrong key${n > 1 ? 's' : ''}. Go again until it's clean.`, n => `Fatto, con ${n} ${n > 1 ? 'tasti sbagliati' : 'tasto sbagliato'}. Riprova finché è perfetto.`, n => `Kész, ${n} hibával. Ismételd, amíg hibátlan nem lesz.`],
+    'pr.clean': ['Clean run, up and down! Now try it without looking at the names.', 'Perfetto, su e giù! Ora prova senza guardare i nomi.', 'Hibátlan, fel és le! Most próbáld a hangnevek nézése nélkül.'],
+    'pr.start': [r => `Start on ${r}, the root, then tap every note up to the next ${r} and back down.`, r => `Parti da ${r}, la fondamentale, poi tocca ogni nota fino al ${r} successivo e torna giù.`, r => `Kezdés: ${r}, az alaphang. Játszd végig felfelé a következő ${r} hangig, majd vissza.`],
+    'pr.step': [(up, i, L, m) => `${up ? 'Going up' : 'Coming down'}: note ${i} of ${L}` + (m ? ` · ${m} wrong` : ''), (up, i, L, m) => `${up ? 'Salendo' : 'Scendendo'}: nota ${i} di ${L}` + (m ? ` · ${m} ${m > 1 ? 'errori' : 'errore'}` : ''), (up, i, L, m) => `${up ? 'Felfelé' : 'Lefelé'}: ${i}/${L}. hang` + (m ? ` · ${m} hiba` : '')],
+    'go': [x => `Show ${x}`, x => `Mostra ${x}`, x => `Mutasd: ${x}`],
+    'and': ['and', 'e', 'és'],
+    'ord': [i => ['1st','2nd','3rd','4th','5th','6th','7th'][i], i => `${i + 1}ª`, i => `${i + 1}.`],
+    'step.W': ['W', 'T', 'E'], 'step.H': ['H', 'S', 'F'],
+    'count.sharp': [n => `${n} sharp${n === 1 ? '' : 's'}`, n => `${n} diesis`, n => `${n} kereszt`],
+    'count.flat': [n => `${n} flat${n === 1 ? '' : 's'}`, n => `${n} ${n === 1 ? 'bemolle' : 'bemolli'}`, n => `${n} bé`],
+    'count.black': [n => `${n} black key${n === 1 ? '' : 's'}`, n => `${n} ${n === 1 ? 'tasto nero' : 'tasti neri'}`, n => `${n} fekete billentyű`],
+    'noacc': ['no sharps or flats', 'nessuna alterazione', 'nincs módosítójel'],
+    'p.steps.t': [s => `Step recipe: ${s}`, s => `Ricetta dei passi: ${s}`, s => `Lépésrend: ${s}`],
+    'p.steps.major': ['Every major scale, from any key, uses these same steps. ', 'Ogni scala maggiore, da qualsiasi tasto, usa questi stessi passi. ', 'Minden dúr skála, bármelyik hangról indul, ugyanezeket a lépéseket követi. '],
+    'p.steps.other': ['Start on any key and follow these steps to build this scale there. ', 'Parti da un tasto qualsiasi e segui questi passi per costruire lì questa scala. ', 'Bármelyik billentyűről indulva ezekkel a lépésekkel ugyanezt a skálát kapod. '],
+    'p.steps.def': [w => `W is a whole step (skip one key), H a half step (the very next key, black or white)${w ? ', W+H a step and a half. ' : '. '}`, w => `T è un tono (salta un tasto), S un semitono (il tasto subito accanto, bianco o nero)${w ? ', T+S un tono e mezzo. ' : '. '}`, w => `E egész hang (egy billentyűt kihagysz), F félhang (a közvetlen szomszéd, fehér vagy fekete)${w ? ', E+F másfél hang. ' : '. '}`],
+    'p.steps.halves': [l => `The half steps fall between ${l}.`, l => `I semitoni cadono tra ${l}.`, l => `A félhangok helye: ${l}.`],
+    'p.steps.none': ['There are no half steps, so no two notes rub against each other.', 'Non ci sono semitoni, quindi nessuna nota stride con un’altra.', 'Nincs benne félhang, így egyik hang sem súrlódik a másikkal.'],
+    'p.halves.t': ['Two matching halves', 'Due metà uguali', 'Két egyforma fél'],
+    'p.halves': [(a, b, s) => `${a} and ${b} have the same shape: ${s}. One whole step joins them. Learn four notes, then repeat the shape from the 5th.`, (a, b, s) => `${a} e ${b} hanno la stessa forma: ${s}. Un tono le unisce. Impara quattro note, poi ripeti la forma dalla 5ª.`, (a, b, s) => `${a} és ${b} ugyanolyan alakú: ${s}. Egy egész hang köti össze őket. Tanulj meg négy hangot, aztán ismételd meg az alakot az 5. foktól.`],
+    'p.cmp.t': [o => `Compared with ${o}`, o => `Rispetto a ${o}`, o => `Összevetve: ${o}`],
+    'p.cmp.diff': [(o, up, a, b) => `the ${o} ${up ? 'raised' : 'lowered'} (${a} → ${b})`, (o, up, a, b) => `la ${o} ${up ? 'alzata' : 'abbassata'} (${a} → ${b})`, (o, up, a, b) => `a ${o} fok ${up ? 'felemelve' : 'leszállítva'} (${a} → ${b})`],
+    'p.cmp': [(t, o, l, one) => `${t} is ${o} with ${l}.${one ? ' Only one note to remember.' : ''}`, (t, o, l, one) => `${t} è ${o} con ${l}.${one ? ' Solo una nota da ricordare.' : ''}`, (t, o, l, one) => `${t} = ${o}, de ${l}.${one ? ' Csak egy hangot kell megjegyezni.' : ''}`],
+    'p.pent.t': ['Two notes fewer', 'Due note in meno', 'Két hanggal kevesebb'],
+    'p.pent.drop': [(o, n) => `${o} (${n})`, (o, n) => `${o} (${n})`, (o, n) => `${o} fok (${n})`],
+    'p.pent': [(t, o, l) => `${t} is ${o} without its ${l}. Those are the notes that made the half steps.`, (t, o, l) => `${t} è ${o} senza la ${l}. Sono le note che formavano i semitoni.`, (t, o, l) => `${t} = ${o} a ${l} nélkül. Ezek adták a félhangokat.`],
+    'p.blues.t': ['Minor pentatonic plus one', 'Pentatonica minore più una', 'Moll pentaton plusz egy'],
+    'p.blues': [(t, p, n, a, b) => `${t} is ${p} with one extra note: the ♭5, ${n}. Slide through it on the way from ${a} to ${b}.`, (t, p, n, a, b) => `${t} è ${p} con una nota in più: la ♭5, ${n}. Scivolaci sopra passando da ${a} a ${b}.`, (t, p, n, a, b) => `${t} = ${p} egy plusz hanggal: ez a ♭5 (${n}). Csússz át rajta, amikor ${a} és ${b} között lépsz.`],
+    'p.rel.t': [x => `Same keys as ${x}`, x => `Stessi tasti di ${x}`, x => `Ugyanazok a billentyűk: ${x}`],
+    'p.rel': [(rt, o, n) => `${rt} uses exactly the same keys, starting on this scale's ${o} note (${n}). Learn one and you get the other for free.`, (rt, o, n) => `${rt} usa esattamente gli stessi tasti, partendo dalla ${o} nota di questa scala (${n}). Ne impari una e l’altra è in regalo.`, (rt, o, n) => `${rt} pontosan ugyanezeket a billentyűket használja, csak e skála ${o} fokáról (${n}) indul. Ha az egyiket tudod, a másikat ajándékba kapod.`],
+    'p.par': [(t, pt, o) => `${t} uses the keys of ${pt}, starting on its ${o} note. Know your major scales and you already know every mode.`, (t, pt, o) => `${t} usa i tasti di ${pt}, partendo dalla sua ${o} nota. Se conosci le scale maggiori, conosci già tutti i modi.`, (t, pt, o) => `${t} billentyűi azonosak ezzel: ${pt}, csak annak ${o} fokáról indul. Ha ismered a dúr skálákat, már minden modust ismersz.`],
+    'p.sig.t': ['Key signature', 'Armatura di chiave', 'Előjegyzés'],
+    'p.sig.none': [t => `${t} has no sharps or flats: white keys only.`, t => `${t} non ha diesis né bemolli: solo tasti bianchi.`, t => `${t}: nincs előjegyzés, csak fehér billentyűk.`],
+    'p.sig.has': [(t, l) => `${t} has ${l}.`, (t, l) => `${t} ha ${l}.`, (t, l) => `${t}: ${l}.`],
+    'p.sig.order': [(s, f) => ` Sharps always arrive in the order ${s}, flats in the order ${f}, so you only need to remember how many.`, (s, f) => ` I diesis arrivano sempre nell’ordine ${s}, i bemolli nell’ordine ${f}: basta ricordarne il numero.`, (s, f) => ` A keresztek mindig ebben a sorrendben jönnek: ${s}, a bék így: ${f}. Elég megjegyezni, hány van.`],
+    'p.blk.t': ['Black keys', 'Tasti neri', 'Fekete billentyűk'],
+    'p.blk.none': ['All white keys. No black keys to think about.', 'Tutti tasti bianchi. Nessun tasto nero a cui pensare.', 'Csupa fehér billentyű, nem kell feketékre gondolni.'],
+    'p.blk.all': [n => `Every note is a black key: ${n}. Just play the black keys.`, n => `Ogni nota è un tasto nero: ${n}. Suona solo i tasti neri.`, n => `Minden hang fekete billentyű: ${n}. Csak a feketéket játszd.`],
+    'p.blk.some': [(c, n) => `${c}: ${n}. Everything else is white.`, (c, n) => `${c}: ${n}. Tutto il resto è bianco.`, (c, n) => `${c}: ${n}. A többi fehér.`],
+    'p.nb.t': ['One note away', 'A una nota di distanza', 'Egy hangnyira'],
+    'p.nb': [(t1, a, b, t2, c, d) => `${t1} (a fifth up) is this scale with ${a} raised to ${b}. ${t2} (a fifth down) lowers ${c} to ${d}. All 12 keys link up like this, one note at a time.`, (t1, a, b, t2, c, d) => `${t1} (una quinta sopra) è questa scala con ${a} alzato a ${b}. ${t2} (una quinta sotto) abbassa ${c} a ${d}. Tutte le 12 tonalità si collegano così, una nota alla volta.`, (t1, a, b, t2, c, d) => `${t1} (egy kvinttel feljebb) ugyanez a skála, csak ${a} helyett ${b}. ${t2} (egy kvinttel lejjebb): ${c} helyett ${d}. Így kapcsolódik össze mind a 12 hangnem, mindig egy hanggal.`],
+    'p.fg.t': [R => `${R ? 'Right' : 'Left'} hand fingering`, R => `Diteggiatura mano ${R ? 'destra' : 'sinistra'}`, R => `${R ? 'Jobb' : 'Bal'} kéz ujjrendje`],
+    'p.fg.up': [g => `Going up: ${g}.`, g => `Salendo: ${g}.`, g => `Felfelé: ${g}.`],
+    'p.fg.cross': [R => R ? ' At each · the thumb tucks under.' : ' At each · a finger crosses over the thumb.', R => R ? ' A ogni · il pollice passa sotto.' : ' A ogni · un dito scavalca il pollice.', R => R ? ' Minden · jelnél a hüvelykujj alul átbújik.' : ' Minden · jelnél egy ujj átnyúlik a hüvelykujj fölött.'],
+    'p.fg.thumb': [(n, b) => ` The thumb plays ${n}${b ? '.' : ', never a black key.'}`, (n, b) => ` Il pollice suona ${n}${b ? '.' : ', mai un tasto nero.'}`, (n, b) => ` A hüvelykujj ezeket játssza: ${n}${b ? '.' : ', sosem fekete billentyűt.'}`],
+    'p.fg.fam': [l => ` The same fingering works for ${l}, so learn them as one group.`, l => ` La stessa diteggiatura vale per ${l}: imparale come un gruppo.`, l => ` Ugyanez az ujjrend jó ezekhez is: ${l}. Tanuld őket egy csoportként.`],
+    'p.fg.own': [' This fingering belongs to this scale alone.', ' Questa diteggiatura è solo di questa scala.', ' Ez az ujjrend csak erre a skálára jellemző.'],
+    'p.enh.t': [x => `Also called ${x}`, x => `Detta anche ${x}`, x => `Más néven: ${x}`],
+    'p.enh': [(at, has, mine) => `Same keys, other names: ${at} ${has}, against ${mine} here. Musicians usually pick the spelling with fewer.`, (at, has, mine) => `Stessi tasti, altri nomi: ${at} ${has}, contro ${mine} qui. Di solito si sceglie la grafia con meno alterazioni.`, (at, has, mine) => `Ugyanazok a billentyűk, más nevekkel: ${at} – ${has}, itt pedig ${mine}. Általában a kevesebb módosítójelet használó írásmódot választják.`],
+    'p.enh.bad': ['needs double sharps or flats', 'richiede doppi diesis o bemolli', 'dupla keresztet vagy bét igényel'],
+    'p.enh.has': [a => `has ${a}`, a => `ha ${a}`, a => a],
+  };
+  const idx = () => LANGS.indexOf(lang);
+  function t(key, ...args) {
+    const row = D[key]; if (!row) return key;
+    const v = row[idx()] ?? row[0];
+    return typeof v === 'function' ? v(...args) : v;
+  }
+  function apply() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
+    document.querySelectorAll('[data-ta]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.ta)); });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  }
+  const listeners = [];
+  function setLang(l) {
+    if (!LANGS.includes(l) || l === lang) return;
+    lang = l;
+    try { localStorage.setItem('chordroom-lang', l); } catch (e) {}
+    apply();
+    listeners.forEach(f => f());
+  }
+  document.getElementById('langSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang);
+  });
+  apply();
+  return { get lang() { return lang; }, LANGS, t, note, ne, on: f => listeners.push(f) };
+})();
+</script>
+
+<script>
+// Chords page: pick a chord, see it on the keyboard, hear it, and build sequences.
+(() => {
+  const T = I18N.t, NE = I18N.ne;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const SHARP = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  const FLAT  = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+  const ROOT_LABELS = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  const BLACK = new Set([1,3,6,8,10]);
+  const LO = 48, HI = 76; // C3 .. E5
+  const LI = () => I18N.LANGS.indexOf(I18N.lang);
+
+  // Chord kinds: [English name, about, Italian name, about, Hungarian name, about]
+  const CHT = {
+    maj: ['major', 'Bright and settled. The home base of most songs.', 'maggiore', 'Luminoso e stabile. La base della maggior parte delle canzoni.', 'dúr', 'Fényes és nyugodt. A legtöbb dal otthona.'],
+    min: ['minor', 'Darker and sadder. A minor 3rd with a major 3rd stacked on top.', 'minore', 'Più scuro e triste. Una terza minore con sopra una terza maggiore.', 'moll', 'Sötétebb és szomorúbb. Kis terc, fölötte nagy terc.'],
+    dim: ['diminished', 'Two minor 3rds. Tense, and pushes strongly to the next chord.', 'diminuito', 'Due terze minori. Teso, spinge con forza verso l’accordo successivo.', 'szűkített', 'Két kis terc. Feszült, erősen húz a következő akkord felé.'],
+    dom7: ['dominant seventh', 'Tense and bluesy. Wants to resolve, usually down a fifth.', 'settima di dominante', 'Teso e bluesy. Vuole risolvere, di solito una quinta sotto.', 'domináns szeptim', 'Feszült és bluesos. Oldódni akar, általában egy kvinttel lejjebb.'],
+    sus2: ['suspended second', 'The 3rd is swapped for the 2nd. Neither major nor minor, open and airy.', 'seconda sospesa', 'La terza è sostituita dalla seconda. Né maggiore né minore, aperto e arioso.', 'felfüggesztett szekund', 'A terc helyén szekund áll. Se nem dúr, se nem moll: nyitott, légies.'],
+    sus4: ['suspended fourth', 'The 3rd is swapped for the 4th. Sounds like it wants to fall back to the 3rd.', 'quarta sospesa', 'La terza è sostituita dalla quarta. Sembra voler ricadere sulla terza.', 'felfüggesztett kvart', 'A terc helyén kvart áll. Mintha vissza akarna lépni a tercre.'],
+    maj6: ['major sixth', 'Major with a soft, vintage color. A classic ending chord in jazz and old pop.', 'maggiore con sesta', 'Maggiore con un colore morbido e retrò. Classico accordo finale nel jazz e nel vecchio pop.', 'dúr szext', 'Dúr lágy, régies színnel. Klasszikus záróakkord a jazzben és a régi popban.'],
+    maj7: ['major seventh', 'Dreamy and smooth. The 7th sits one half step below the root.', 'settima maggiore', 'Sognante e morbido. La settima sta un semitono sotto la fondamentale.', 'nagy szeptim', 'Álmodozó és lágy. A szeptim egy félhanggal az alaphang alatt van.'],
+    add9: ['added ninth', 'The major triad plus the 9th. Open and shimmering, with no 7th.', 'nona aggiunta', 'La triade maggiore più la nona. Aperto e brillante, senza settima.', 'hozzáadott nóna', 'Dúr hármashangzat plusz nóna. Nyitott és csillogó, szeptim nélkül.'],
+    maj9: ['major ninth', 'A maj7 with the 9th on top. Lush and jazzy.', 'nona maggiore', 'Un maj7 con la nona sopra. Ricco e jazzistico.', 'nagy szeptim nónával', 'Maj7 nónával a tetején. Dús és jazzes.'],
+    dom9: ['dominant ninth', 'A dominant 7th with the 9th added. Funky and soulful.', 'nona di dominante', 'Una settima di dominante con la nona. Funky e soul.', 'domináns nóna', 'Domináns szeptim hozzáadott nónával. Funkys és soulos.'],
+    sus47: ['seventh suspended fourth', 'A sus4 with a ♭7. A softer kind of dominant.', 'settima con quarta sospesa', 'Un sus4 con la ♭7. Una dominante più morbida.', 'szeptim felfüggesztett kvarttal', 'Sus4 ♭7-tel. A domináns lágyabb fajtája.'],
+    aug: ['augmented', 'Raised 5th. Unstable and dreamlike, often used as a passing chord.', 'aumentato', 'Quinta alzata. Instabile e sognante, usato spesso come accordo di passaggio.', 'bővített', 'Felemelt kvint. Bizonytalan, álomszerű, gyakran átmenő akkord.'],
+    m6: ['minor sixth', 'Minor with a major 6th. Mysterious, film-noir color.', 'minore con sesta', 'Minore con la sesta maggiore. Misterioso, colore da film noir.', 'moll szext', 'Moll nagy szexttel. Titokzatos, film noir hangulat.'],
+    m7: ['minor seventh', 'Mellow and smooth. The workhorse chord of soul and jazz.', 'minore settima', 'Morbido e caldo. L’accordo di tutti i giorni nel soul e nel jazz.', 'moll szeptim', 'Lágy és meleg. A soul és a jazz igáslova.'],
+    mM7: ['minor major seventh', 'Minor with a major 7th. Tense, the classic spy-movie sound.', 'minore con settima maggiore', 'Minore con la settima maggiore. Teso, il classico suono da film di spie.', 'moll nagy szeptimmel', 'Moll nagy szeptimmel. Feszült, a klasszikus kémfilm-hangzás.'],
+    madd9: ['minor added ninth', 'The minor triad plus the 9th. Wistful and open.', 'minore con nona aggiunta', 'La triade minore più la nona. Malinconico e aperto.', 'moll hozzáadott nónával', 'Moll hármashangzat plusz nóna. Vágyakozó és nyitott.'],
+    m9: ['minor ninth', 'An m7 with the 9th on top. Rich, neo-soul sound.', 'minore nona', 'Un m7 con la nona sopra. Suono ricco, neo-soul.', 'moll nóna', 'M7 nónával a tetején. Gazdag, neo-soul hangzás.'],
+    m11: ['minor eleventh', 'Stacked up to the 11th. Wide and floating.', 'minore undicesima', 'Sovrapposto fino all’undicesima. Ampio e sospeso.', 'moll undecima', 'Egészen az undecimáig felrakva. Tág és lebegő.'],
+    m7b5: ['half-diminished', 'Diminished triad with a ♭7. The ii chord of minor keys.', 'semidiminuito', 'Triade diminuita con la ♭7. L’accordo ii delle tonalità minori.', 'félszűkített', 'Szűkített hármashangzat ♭7-tel. A moll hangnemek ii akkordja.'],
+    dim7: ['diminished seventh', 'Three minor 3rds stacked. Symmetrical and dramatic.', 'settima diminuita', 'Tre terze minori sovrapposte. Simmetrico e drammatico.', 'szűkített szeptim', 'Három egymásra rakott kis terc. Szimmetrikus és drámai.'],
+  };
+  const INVT = [
+    ['Root position', 'Root on the bottom. The most common shape.', 'Posizione fondamentale', 'Fondamentale al basso. La forma più comune.', 'Alaphelyzet', 'Alul az alaphang. A leggyakoribb forma.'],
+    ['1st inversion', 'The 3rd is on the bottom; the root moves up an octave. Lighter sound.', 'Primo rivolto', 'La terza al basso; la fondamentale sale di un’ottava. Suono più leggero.', '1. fordítás (szextakkord)', 'Alul a terc, az alaphang egy oktávval feljebb kerül. Könnyedebb hangzás.'],
+    ['2nd inversion', 'The 5th is on the bottom. Often used right before the dominant resolves.', 'Secondo rivolto', 'La quinta al basso. Usato spesso subito prima che la dominante risolva.', '2. fordítás (kvartszextakkord)', 'Alul a kvint. Gyakran közvetlenül a domináns oldása előtt.'],
+  ];
+  const cname = k => CHT[k][LI() * 2], cabout = k => CHT[k][LI() * 2 + 1];
+
+  const D = (k, sym, iv, deg) => ({ k, sym, iv, deg });
+  const MAJ = D('maj', '', [0,4,7], ['R','3','5']);
+  const MIN = D('min', 'm', [0,3,7], ['R','♭3','5']);
+  const DIM = D('dim', 'dim', [0,3,6], ['R','♭3','♭5']);
+  const DOM7 = D('dom7', '7', [0,4,7,10], ['R','3','5','♭7']);
+  const SUS2 = D('sus2', 'sus2', [0,2,7], ['R','2','5']);
+  const SUS4 = D('sus4', 'sus4', [0,5,7], ['R','4','5']);
+  const VARS = {
+    major: [MAJ, D('maj6', '6', [0,4,7,9], ['R','3','5','6']), D('maj7', 'maj7', [0,4,7,11], ['R','3','5','7']), DOM7,
+      D('add9', 'add9', [0,4,7,14], ['R','3','5','9']), D('maj9', 'maj9', [0,4,7,11,14], ['R','3','5','7','9']),
+      D('dom9', '9', [0,4,7,10,14], ['R','3','5','♭7','9']), SUS2, SUS4, D('sus47', '7sus4', [0,5,7,10], ['R','4','5','♭7']),
+      D('aug', 'aug', [0,4,8], ['R','3','♯5'])],
+    minor: [MIN, D('m6', 'm6', [0,3,7,9], ['R','♭3','5','6']), D('m7', 'm7', [0,3,7,10], ['R','♭3','5','♭7']),
+      D('mM7', 'm(maj7)', [0,3,7,11], ['R','♭3','5','7']), D('madd9', 'm(add9)', [0,3,7,14], ['R','♭3','5','9']),
+      D('m9', 'm9', [0,3,7,10,14], ['R','♭3','5','♭7','9']), D('m11', 'm11', [0,3,7,10,14,17], ['R','♭3','5','♭7','9','11']),
+      D('m7b5', 'm7♭5', [0,3,6,10], ['R','♭3','♭5','♭7']), DIM, D('dim7', 'dim7', [0,3,6,9], ['R','♭3','♭5','♭♭7']), SUS2, SUS4],
+  };
+
+  const state = { root: 9, quality: 'minor', mode: 'together', selId: 'v:0', sel: null };
+  try {
+    const saved = JSON.parse(localStorage.getItem('chordroom') || 'null');
+    if (saved && Number.isInteger(saved.root) && VARS[saved.quality]) { state.root = saved.root; state.quality = saved.quality; state.mode = saved.mode === 'arp' ? 'arp' : 'together'; }
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem('chordroom', JSON.stringify({ root: state.root, quality: state.quality, mode: state.mode })); } catch (e) {} };
+
+  const mod = n => ((n % 12) + 12) % 12;
+  function useFlats() {
+    if (ROOT_LABELS[state.root].includes('♭')) return true;
+    return state.quality === 'major' ? [5].includes(state.root) : [2,7,0,5].includes(state.root);
+  }
+  // Names are kept in English inside chords and shown in the current language
+  const spellEn = pc => (useFlats() ? FLAT : SHARP)[mod(pc)];
+  const spell = pc => NE(spellEn(pc));
+  const rootEn = pc => mod(pc) === state.root ? ROOT_LABELS[state.root] : spellEn(pc);
+  const keyRoot = () => NE(ROOT_LABELS[state.root]);
+  const keyName = () => T('quality', keyRoot(), state.quality);
+  const degLabel = d => d === 'R' && I18N.lang !== 'en' ? '1' : d;
+  const chordName = (r, k) => I18N.lang === 'hu' && k === 'maj' ? r + '-dúr' : I18N.lang === 'hu' && k === 'min' ? r.toLowerCase() + '-moll' : r + ' ' + cname(k);
+  // Chords saved by an earlier version carry their names as text
+  const symOf = c => c.k ? NE(c.rootEn) + c.suf + (c.bassEn ? '/' + NE(c.bassEn) : '') : (c.sym || '');
+  const nameOf = c => c.k ? chordName(NE(c.rootEn), c.k) + (c.inv ? ', ' + INVT[c.inv][LI() * 2].toLowerCase() : '') : (c.name || '');
+  const aboutOf = c => c.k ? (c.inv != null ? INVT[c.inv][LI() * 2 + 1] : cabout(c.k)) : (c.about || '');
+
+  function makeChord(pc, def) {
+    pc = mod(pc);
+    const base = LO + pc;
+    return { rootEn: rootEn(pc), k: def.k, suf: def.sym, midis: def.iv.map(i => base + i), deg: def.deg.slice(), rootPc: pc };
+  }
+  function inversions() {
+    const c = makeChord(state.root, VARS[state.quality][0]);
+    const [a, b, d] = c.midis, [da, db, dd] = c.deg;
+    return [
+      { ...c, inv: 0 },
+      { ...c, inv: 1, bassEn: spellEn(b), midis: [b, d, a + 12], deg: [db, dd, da] },
+      { ...c, inv: 2, bassEn: spellEn(d), midis: [d, a + 12, b + 12], deg: [dd, da, db] },
+    ];
+  }
+
+  // ---------- keyboard ----------
+  function keyboardSVG(chord, opts = {}) {
+    const W = 24, H = 120, BW = 14, BH = 74;
+    const on = new Map();
+    if (chord) chord.midis.forEach((m, i) => on.set(m, { deg: chord.deg[i], name: spell(m) }));
+    let xi = 0, whites = '', blacks = '';
+    for (let m = LO; m <= HI; m++) {
+      const isB = BLACK.has(m % 12);
+      const hit = on.get(m);
+      const cls = 'key ' + (isB ? 'black' : 'white') + (hit ? ' on' : '') + (hit && hit.deg === 'R' ? ' root' : '');
+      if (!isB) {
+        const x = xi * W;
+        whites += `<rect class="${cls}" data-midi="${m}" x="${x + 0.5}" y="0.5" width="${W - 1}" height="${H}" rx="3"/>`;
+        if (opts.labels) {
+          if (hit) whites += `<text class="kl ${hit.deg === 'R' ? 'root' : 'on'}" x="${x + W / 2}" y="${H - 10}" font-size="${hit.name.length > 3 ? 8 : 10}">${hit.name}</text>`;
+          else if (m % 12 === 0) whites += `<text class="kl c" x="${x + W / 2}" y="${H - 10}" font-size="8">${NE('C')}${Math.floor(m / 12) - 1}</text>`;
+        }
+        xi++;
+      } else {
+        const x = xi * W - BW / 2;
+        blacks += `<rect class="${cls}" data-midi="${m}" x="${x}" y="0.5" width="${BW}" height="${BH}" rx="2"/>`;
+        if (opts.labels && hit) blacks += `<text class="kl ${hit.deg === 'R' ? 'root' : 'on'}" x="${x + BW / 2}" y="${BH - 8}" font-size="${hit.name.length > 2 ? 5.5 : 7.5}">${hit.name}</text>`;
+      }
+    }
+    return { vb: `0 0 ${xi * W} ${H + 1}`, body: whites + blacks };
+  }
+  const mainKb = $('mainKb');
+  function drawMain() {
+    const k = keyboardSVG(state.sel, { labels: true });
+    mainKb.setAttribute('viewBox', k.vb);
+    mainKb.innerHTML = k.body;
+  }
+  function miniSVG(chord) {
+    const k = keyboardSVG(chord);
+    return `<svg viewBox="${k.vb}" aria-hidden="true">${k.body}</svg>`;
+  }
+
+  // ---------- audio ----------
+  let ctx, master;
+  function audio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 4;
+      master = ctx.createGain(); master.gain.value = 0.8;
+      master.connect(comp).connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(midi, t, vel, dur = 2.6) {
+    const f = 440 * Math.pow(2, (midi - 69) / 12);
+    const g = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(f * 9, 12000), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(f * 1.6, 300), t + 1.2);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vel, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(vel * 0.35, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    lp.connect(g).connect(master);
+    [[ 'triangle', 1, 1, 0 ], [ 'sine', 2, 0.35, 0 ], [ 'sine', 1, 0.5, 4 ], [ 'sine', 3, 0.1, 0 ]].forEach(([type, mult, amp, cents]) => {
+      const o = ctx.createOscillator();
+      const og = ctx.createGain();
+      o.type = type; o.frequency.value = f * mult; o.detune.value = cents;
+      og.gain.value = amp;
+      o.connect(og).connect(lp);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+  // Shared with the Scales page, so both pages play through one audio context
+  window.CR = { audio, tone, time: () => ctx.currentTime };
+  function flash(midi, delayMs) {
+    setTimeout(() => {
+      const el = mainKb.querySelector(`[data-midi="${midi}"]`);
+      if (!el) return;
+      el.classList.add('ping');
+      setTimeout(() => el.classList.remove('ping'), 220);
+    }, delayMs);
+  }
+  function playMidis(midis, mode = state.mode) {
+    if (!audio()) return;
+    const now = ctx.currentTime + 0.03;
+    const step = mode === 'arp' ? 0.28 : 0.025;
+    const vel = 0.32 / Math.sqrt(midis.length);
+    const sorted = midis.slice().sort((a, b) => a - b);
+    sorted.forEach((m, i) => { tone(m, now + i * step, mode === 'arp' ? 0.26 : vel); flash(m, i * step * 1000); });
+  }
+
+  // ---------- selection ----------
+  const ROLE_CLS = { T: 'ft-t', S: 'ft-s', D: 'ft-d' };
+  let progTimers = [];
+  function stopProg() { progTimers.forEach(clearTimeout); progTimers = []; }
+  function select(id, chord, kicker, play = true) {
+    state.selId = id; state.sel = chord;
+    $('chordKicker').textContent = kicker;
+    const fnRole = /^(f:|d:|i:|v:0$)/.test(id) ? functionOf(chord) : null;
+    const symEl = $('chordSym');
+    symEl.textContent = symOf(chord);
+    if (fnRole) { const b = document.createElement('span'); b.className = 'fn-badge ' + ROLE_CLS[fnRole]; b.textContent = T('role.' + fnRole); symEl.appendChild(b); }
+    $('chordName').textContent = nameOf(chord);
+    $('chordAbout').textContent = aboutOf(chord);
+    const order = chord.midis.map((m, i) => ({ m, d: chord.deg[i] })).sort((a, b) => a.m - b.m);
+    $('tones').innerHTML = order.map(o =>
+      `<div class="tone${o.d === 'R' ? ' is-root' : ''}"><b>${spell(o.m)}</b><span>${degLabel(o.d)}</span></div>`).join('');
+    drawMain();
+    document.querySelectorAll('[data-sel]').forEach(el => el.setAttribute('aria-current', el.dataset.sel === id ? 'true' : 'false'));
+    if (play) playMidis(chord.midis);
+  }
+
+  // Tonic / subdominant / dominant role of a chord in the current key (by its root), or null
+  function functionOf(chord) {
+    const off = mod(chord.rootPc - state.root);
+    return off === 0 ? 'T' : off === 5 ? 'S' : off === 7 ? 'D' : null;
+  }
+
+  // ---------- rendering ----------
+  const rootsEl = $('roots');
+  rootsEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-root]'); if (!b) return;
+    setKey(+b.dataset.root, state.quality);
+  });
+  $('qualitySeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    setKey(state.root, b.dataset.q);
+  });
+  $('modeSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    state.mode = b.dataset.m; save(); syncToggles();
+    if (state.sel) playMidis(state.sel.midis);
+  });
+  $('playBtn').addEventListener('click', () => state.sel && playMidis(state.sel.midis));
+  mainKb.addEventListener('pointerdown', e => {
+    const r = e.target.closest('[data-midi]'); if (!r) return;
+    playMidis([+r.dataset.midi], 'together');
+  });
+
+  function syncToggles() {
+    document.querySelectorAll('[data-root]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.root === state.root));
+    document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === state.quality));
+    document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === state.mode));
+    document.querySelectorAll('[data-tempo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tempo === state.tempo));
+  }
+
+  // ---------- sequence ----------
+  const TEMPO = { slow: 1400, medium: 1000, fast: 650 };
+  state.tempo = 'medium';
+  let seq = [];
+  try {
+    const s = JSON.parse(localStorage.getItem('chordroom-seq') || 'null');
+    if (s && Array.isArray(s.seq)) seq = s.seq.filter(x => x && x.chord && Array.isArray(x.chord.midis)).slice(-32);
+    if (s && TEMPO[s.tempo]) state.tempo = s.tempo;
+  } catch (e) {}
+  const saveSeq = () => { try { localStorage.setItem('chordroom-seq', JSON.stringify({ seq, tempo: state.tempo })); } catch (e) {} };
+  function renderSeq(active = -1) {
+    const el = $('seqList');
+    el.innerHTML = seq.length
+      ? seq.map((s, i) => (i ? '<span class="seq-arrow" aria-hidden="true">→</span>' : '') +
+          `<button class="chip seq-chip" data-seqi="${i}" aria-current="${i === active}">${esc(symOf(s.chord))}</button>`).join('')
+      : `<p class="seq-empty">${esc(T('seq.empty'))}</p>`;
+  }
+  function record(entry) {
+    seq.push({ chord: entry.chord, kicker: entry.kicker });
+    if (seq.length > 32) seq.shift();
+    saveSeq(); renderSeq();
+  }
+  function playSeq() {
+    stopProg();
+    if (!seq.length) return;
+    const step = TEMPO[state.tempo];
+    seq.forEach((s, i) => progTimers.push(setTimeout(() => {
+      select('seq:' + i, s.chord, T('seq.kicker', i + 1, seq.length), false);
+      playMidis(s.chord.midis, 'together');
+      renderSeq(i);
+    }, i * step)));
+    progTimers.push(setTimeout(() => renderSeq(), seq.length * step));
+  }
+  $('seqPlay').addEventListener('click', playSeq);
+  $('seqUndo').addEventListener('click', () => { stopProg(); seq.pop(); saveSeq(); renderSeq(); });
+  $('seqClear').addEventListener('click', () => { stopProg(); seq = []; saveSeq(); renderSeq(); });
+  $('tempoSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-tempo]'); if (!b) return;
+    state.tempo = b.dataset.tempo; saveSeq(); syncToggles();
+  });
+  $('seqList').addEventListener('click', e => {
+    const b = e.target.closest('[data-seqi]'); if (!b) return;
+    stopProg();
+    const i = +b.dataset.seqi, s = seq[i];
+    select('seq:' + i, s.chord, T('seq.kicker', i + 1, seq.length));
+    renderSeq(i);
+  });
+
+  // ---------- computer keyboard shortcuts ----------
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.body.dataset.view === 'scales') return;
+    const t = e.target;
+    if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    const km = keyModel();
+    let id = null;
+    if (/^[1-7]$/.test(k)) id = 'd:' + km.diat[+k - 1][2];
+    else if (k === 't' || k === 's' || k === 'd') id = 'f:' + km.funcs[{ t: 0, s: 1, d: 2 }[k]].rn;
+    if (id && registry[id]) {
+      e.preventDefault(); stopProg();
+      const r = registry[id];
+      select(id, r.chord, r.kicker);
+      record(r);
+      return;
+    }
+    if (k === ' ') {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      if (state.sel) playMidis(state.sel.midis);
+    } else if (k === 'p') { e.preventDefault(); playSeq(); }
+    else if (k === 'backspace') { e.preventDefault(); stopProg(); seq.pop(); saveSeq(); renderSeq(); }
+    else if (k === 'escape') { stopProg(); renderSeq(); }
+  });
+
+  let registry = {};
+  function rowHTML(id, chord, title) {
+    registry[id] = { chord, kicker: title };
+    const notes = chord.midis.slice().sort((a, b) => a - b).map(spell).join(' · ');
+    return `<li><button class="var" data-sel="${id}">
+      <span class="sym">${symOf(chord)}</span>
+      <span style="min-width:0"><span class="nm">${title}</span><br><span class="nt">${notes}</span></span>
+      ${miniSVG(chord)}
+    </button></li>`;
+  }
+
+  function keyModel() {
+    const r = state.root;
+    if (state.quality === 'major') {
+      return {
+        funcs: [
+          { role: 'T', rn: 'I', pc: r, t: MAJ, desc: T('fn.majT') },
+          { role: 'S', rn: 'IV', pc: r + 5, t: MAJ, desc: T('fn.majS') },
+          { role: 'D', rn: 'V', pc: r + 7, t: MAJ, desc: T('fn.majD', spell(r + 11), keyRoot()), alt: { rn: 'V7', t: DOM7 } },
+        ],
+        diat: [[0,MAJ,'I','T'],[2,MIN,'ii','S'],[4,MIN,'iii','T'],[5,MAJ,'IV','S'],[7,MAJ,'V','D'],[9,MIN,'vi','T'],[11,DIM,'vii°','D']],
+        prog: [['I',0,MAJ],['IV',5,MAJ],['V',7,MAJ],['I',0,MAJ]],
+        progLabel: 'I – IV – V – I',
+      };
+    }
+    return {
+      funcs: [
+        { role: 'T', rn: 'i', pc: r, t: MIN, desc: T('fn.minT') },
+        { role: 'S', rn: 'iv', pc: r + 5, t: MIN, desc: T('fn.minS') },
+        { role: 'D', rn: 'V', pc: r + 7, t: MAJ, desc: T('fn.minD', spell(r + 11), keyRoot()), alt: { rn: 'v', t: MIN }, alt2: { rn: 'V7', t: DOM7 } },
+      ],
+      diat: [[0,MIN,'i','T'],[2,DIM,'ii°','S'],[3,MAJ,'III','T'],[5,MIN,'iv','S'],[7,MIN,'v','D'],[8,MAJ,'VI','S'],[10,MAJ,'VII','D']],
+      prog: [['i',0,MIN],['iv',5,MIN],['V',7,MAJ],['i',0,MIN]],
+      progLabel: 'i – iv – V – i',
+    };
+  }
+
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function renderAll() {
+    registry = {};
+    const kn = keyName();
+    rootsEl.innerHTML = ROOT_LABELS.map((n, i) =>
+      `<button class="root-btn${BLACK.has(i) ? ' blk' : ''}" id="root-${i}" data-root="${i}">${NE(n)}</button>`).join('');
+    $('varTitle').textContent = T('var.title', kn);
+    $('keyTitle').textContent = T('key.title', kn);
+
+    $('varList').innerHTML = VARS[state.quality]
+      .map((d, i) => rowHTML('v:' + i, makeChord(state.root, d), cap(cname(d.k)))).join('');
+    $('invList').innerHTML = inversions()
+      .map((c, i) => rowHTML('i:' + i, c, INVT[i][LI() * 2])).join('');
+
+    const km = keyModel();
+    $('funcs').innerHTML = km.funcs.map(f => {
+      const c = makeChord(f.pc, f.t);
+      const id = 'f:' + f.rn, role = T('role.' + f.role);
+      registry[id] = { chord: c, kicker: T('fn.kicker', role, f.rn, kn) };
+      let chips = `<button class="chip" data-sel="${id}">${T('chip.play', symOf(c))}</button>`;
+      [f.alt, f.alt2].filter(Boolean).forEach(a => {
+        const ac = makeChord(f.pc, a.t);
+        const aid = 'f:' + a.rn;
+        registry[aid] = { chord: ac, kicker: T('fn.kicker', role, a.rn, kn) };
+        chips += `<button class="chip" data-sel="${aid}">${a.rn}: ${symOf(ac)}</button>`;
+      });
+      const canExplore = f.t === MAJ || f.t === MIN;
+      return `<div class="func ${ROLE_CLS[f.role]}">
+        <div><div class="role">${role}</div><div class="big">${symOf(c)}<small>${f.rn}</small></div></div>
+        <div class="acts">${chips}</div>
+        <p class="desc">${f.desc}</p>
+        ${canExplore ? `<button class="linkbtn" data-explore="${mod(f.pc)}:${f.t === MAJ ? 'major' : 'minor'}">${T('explore', symOf(c))}</button>` : ''}
+      </div>`;
+    }).join('');
+
+    $('diatonic').innerHTML = km.diat.map(([off, t, rn, role], n) => {
+      const c = makeChord(state.root + off, t);
+      const id = 'd:' + rn;
+      registry[id] = { chord: c, kicker: T('deg.kicker', rn, kn, T('role.' + role).toLowerCase()) };
+      return `<button class="deg ${ROLE_CLS[role]}" data-sel="${id}"><kbd>${n + 1}</kbd><span class="rn">${rn}</span><span class="cs">${symOf(c)}</span><span class="fn">${T('short.' + role)}</span></button>`;
+    }).join('');
+
+    $('tsdTitle').textContent = T('tsd.title', kn);
+    $('tsdRow').innerHTML = km.funcs.map(f => {
+      const c = makeChord(f.pc, f.t);
+      return `<button class="tsd-btn ${ROLE_CLS[f.role]}" data-sel="f:${f.rn}">
+        <span class="role">${T('role.' + f.role)}<kbd>${f.role}</kbd></span><span class="cs">${symOf(c)}</span><span class="rn">${f.rn} · ${T('hint.' + f.role)}</span></button>`;
+    }).join('');
+
+    $('progLabel').textContent = T('prog.play', km.progLabel);
+
+    const kh = (k, label, txt) => `<span class="kh${txt ? ' txt' : ''}"><kbd>${k}</kbd>${label}</span>`;
+    $('keysHelp').innerHTML =
+      `<div class="kh-row"><p class="label">${T('kh.keyChords')}</p>${km.diat.map(([off, t], n) => kh(n + 1, symOf(makeChord(state.root + off, t)))).join('')}</div>` +
+      `<div class="kh-row"><p class="label">${T('kh.main')}</p>${km.funcs.map(f => kh(f.role, symOf(makeChord(f.pc, f.t)) + ' <span class="kh txt">' + T('role.' + f.role).toLowerCase() + '</span>')).join('')}</div>` +
+      `<div class="kh-row"><p class="label">${T('kh.controls')}</p>${kh(T('space'), T('kh.replay'), true)}${kh('P', T('kh.play'), true)}${kh('⌫', T('kh.undo'), true)}${kh('Esc', T('kh.stop'), true)}</div>`;
+    renderSeq();
+    syncToggles();
+  }
+
+  document.addEventListener('click', e => {
+    const s = e.target.closest('[data-sel]');
+    if (s && registry[s.dataset.sel]) { stopProg(); const r = registry[s.dataset.sel]; select(s.dataset.sel, r.chord, r.kicker); record(r); return; }
+    const x = e.target.closest('[data-explore]');
+    if (x) { const [pc, q] = x.dataset.explore.split(':'); setKey(+pc, q); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  });
+
+  $('progBtn').addEventListener('click', () => {
+    stopProg();
+    const km = keyModel();
+    km.prog.forEach(([rn, off, t], i) => {
+      progTimers.push(setTimeout(() => {
+        const c = makeChord(state.root + off, t);
+        const id = (state.quality === 'major' ? 'd:' : (rn === 'V' ? 'f:' : 'd:')) + rn;
+        select(id, c, T('prog.kicker', km.progLabel, i + 1, rn), false);
+        playMidis(c.midis, 'together');
+      }, i * 1100));
+    });
+  });
+
+  function setKey(root, quality) {
+    stopProg();
+    state.root = root; state.quality = quality; save();
+    renderAll();
+    const r = registry['v:0'];
+    select('v:0', r.chord, T('sel'), false);
+  }
+
+  I18N.on(() => {
+    stopProg();
+    const id = state.selId;
+    renderAll();
+    const r = registry[id];
+    if (r) select(id, r.chord, r.kicker, false);
+    else select('v:0', registry['v:0'].chord, T('sel'), false);
+  });
+
+  setKey(state.root, state.quality);
+})();
+</script>
+
+<script>
+// Scales page: name or pick a scale, see its keys with fingering, practise it, and learn the patterns linking scales.
+{
+  const $ = id => document.getElementById(id);
+  const T = I18N.t, NOTE = I18N.note;
+  const BLACK = new Set([1,3,6,8,10]);
+  const LET = ['C','D','E','F','G','A','B'];
+  const NAT = [0,2,4,5,7,9,11];
+  const ROOTS = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  const ACC = { '-2':'𝄫', '-1':'♭', '0':'', '1':'♯', '2':'𝄪' };
+  const SEVEN = [0,1,2,3,4,5,6];
+  const mod = n => ((n % 12) + 12) % 12;
+  const li = () => I18N.LANGS.indexOf(I18N.lang);
+  const SC = [
+    { id:'major', iv:[0,2,4,5,7,9,11], deg:['1','2','3','4','5','6','7'], cmp:'minor' },
+    { id:'minor', iv:[0,2,3,5,7,8,10], deg:['1','2','♭3','4','5','♭6','♭7'], cmp:'major' },
+    { id:'harmonic', iv:[0,2,3,5,7,8,11], deg:['1','2','♭3','4','5','♭6','7'], cmp:'minor' },
+    { id:'melodic', iv:[0,2,3,5,7,9,11], deg:['1','2','♭3','4','5','6','7'], cmp:'minor' },
+    { id:'pmaj', iv:[0,2,4,7,9], lt:[0,1,2,4,5], deg:['1','2','3','5','6'] },
+    { id:'pmin', iv:[0,3,5,7,10], lt:[0,2,3,4,6], deg:['1','♭3','4','5','♭7'] },
+    { id:'blues', iv:[0,3,5,6,7,10], lt:[0,2,3,4,4,6], deg:['1','♭3','4','♭5','5','♭7'] },
+    { id:'dorian', iv:[0,2,3,5,7,9,10], deg:['1','2','♭3','4','5','6','♭7'], cmp:'minor', par:6, nthI:1 },
+    { id:'mixolydian', iv:[0,2,4,5,7,9,10], deg:['1','2','3','4','5','6','♭7'], cmp:'major', par:3, nthI:4 },
+    { id:'lydian', iv:[0,2,4,6,7,9,11], deg:['1','2','3','♯4','5','6','7'], cmp:'major', par:4, nthI:3 },
+    { id:'phrygian', iv:[0,1,3,5,7,8,10], deg:['1','♭2','♭3','4','5','♭6','♭7'], cmp:'minor', par:5, nthI:2 },
+  ];
+  const byId = Object.fromEntries(SC.map(s => [s.id, s]));
+  // [English button, English word, Italian button, Italian word, Hungarian button]
+  const SCN = {
+    major: ['Major', 'major', 'Maggiore', 'maggiore', 'Dúr'],
+    minor: ['Natural minor', 'natural minor', 'Minore naturale', 'minore naturale', 'Természetes moll'],
+    harmonic: ['Harmonic minor', 'harmonic minor', 'Minore armonica', 'minore armonica', 'Harmonikus moll'],
+    melodic: ['Melodic minor', 'melodic minor', 'Minore melodica', 'minore melodica', 'Melodikus moll'],
+    pmaj: ['Major pentatonic', 'major pentatonic', 'Pentatonica maggiore', 'pentatonica maggiore', 'Dúr pentaton'],
+    pmin: ['Minor pentatonic', 'minor pentatonic', 'Pentatonica minore', 'pentatonica minore', 'Moll pentaton'],
+    blues: ['Blues', 'blues', 'Blues', 'blues', 'Blues'],
+    dorian: ['Dorian', 'Dorian', 'Dorico', 'dorico', 'Dór'],
+    mixolydian: ['Mixolydian', 'Mixolydian', 'Misolidio', 'misolidio', 'Mixolíd'],
+    lydian: ['Lydian', 'Lydian', 'Lidio', 'lidio', 'Líd'],
+    phrygian: ['Phrygian', 'Phrygian', 'Frigio', 'frigio', 'Fríg'],
+  };
+  const SCA = {
+    major: ['Bright and happy. The scale every other scale is measured against.', 'Luminosa e allegra. La scala con cui si misurano tutte le altre.', 'Fényes és vidám. Ehhez a skálához mérünk minden mást.'],
+    minor: ['Darker and sadder. It shares every key with the major scale that starts on its 3rd note.', 'Più scura e triste. Condivide tutti i tasti con la scala maggiore che parte dalla sua 3ª nota.', 'Sötétebb és szomorúbb. Minden billentyűje közös azzal a dúr skálával, amely a 3. fokáról indul.'],
+    harmonic: ['Natural minor with the 7th raised, so it pulls strongly home. The wide gap between ♭6 and 7 gives it an Eastern colour.', 'Minore naturale con la 7ª alzata, così torna a casa con forza. Il salto ampio tra ♭6 e 7 le dà un colore orientale.', 'Természetes moll felemelt 7. fokkal, így erősen hazahúz. A ♭6 és a 7 közti nagy lépés keleties színt ad neki.'],
+    melodic: ['Minor at the bottom, major at the top. Classical players use it going up and the natural minor coming down; jazz players use it both ways.', 'Minore in basso, maggiore in alto. I classici la usano salendo e scendono con la minore naturale; i jazzisti la usano in entrambe le direzioni.', 'Alul moll, felül dúr. A klasszikus zenészek felfelé ezt, lefelé a természetes mollt játsszák; a jazzben mindkét irányban ezt használják.'],
+    pmaj: ['Five notes, no half steps. Folk, country and pop melodies live here, and it is almost impossible to play a wrong note.', 'Cinque note, nessun semitono. Qui vivono le melodie folk, country e pop, ed è quasi impossibile sbagliare nota.', 'Öt hang, félhang nélkül. A népzene, a country és a pop dallamainak otthona; szinte lehetetlen rossz hangot játszani.'],
+    pmin: ['The backbone of rock and blues solos. Five notes, no half steps.', 'La spina dorsale degli assoli rock e blues. Cinque note, nessun semitono.', 'A rock- és bluesszólók gerince. Öt hang, félhang nélkül.'],
+    blues: ['Minor pentatonic plus the ♭5, the "blue note" you slide through between 4 and 5.', 'Pentatonica minore più la ♭5, la “blue note” su cui scivoli tra 4 e 5.', 'Moll pentaton plusz a ♭5, a „blue note”, amelyen a 4. és 5. fok között átcsúszol.'],
+    dorian: ['Minor with a brighter 6th. Cool and jazzy, heard in funk and soul.', 'Minore con una 6ª più luminosa. Fresco e jazzistico, si sente nel funk e nel soul.', 'Moll világosabb 6. fokkal. Laza és jazzes, a funkban és a soulban gyakori.'],
+    mixolydian: ['Major with a lowered 7th. Bluesy, rock and roll, and classic rock riffs.', 'Maggiore con la 7ª abbassata. Blues, rock and roll e riff di rock classico.', 'Dúr leszállított 7. fokkal. Bluesos, rock and roll, klasszikus rockriffek.'],
+    lydian: ['Major with a raised 4th. Floating and bright, a film-score favourite.', 'Maggiore con la 4ª alzata. Sospeso e luminoso, amato dalle colonne sonore.', 'Dúr felemelt 4. fokkal. Lebegő és fényes, a filmzenék kedvence.'],
+    phrygian: ['Minor with a lowered 2nd. Spanish flamenco and heavy metal.', 'Minore con la 2ª abbassata. Flamenco spagnolo e heavy metal.', 'Moll leszállított 2. fokkal. Spanyol flamenco és heavy metal.'],
+  };
+  const btnName = id => SCN[id][[0, 2, 4][li()]];
+  // A scale's name with its root, as the current language writes it
+  function title(L, a, id) {
+    const r = NOTE(L, a);
+    if (I18N.lang === 'hu') {
+      const lo = r.toLowerCase();
+      return { major: `${r}-dúr`, minor: `${lo}-moll`, harmonic: `${lo} harmonikus moll`, melodic: `${lo} melodikus moll`, pmaj: `${r}-dúr pentaton`, pmin: `${lo}-moll pentaton`, blues: `${r} blues`, dorian: `${r} dór`, mixolydian: `${r} mixolíd`, lydian: `${r} líd`, phrygian: `${r} fríg` }[id];
+    }
+    return r + ' ' + SCN[id][I18N.lang === 'it' ? 3 : 1];
+  }
+  const GROUPS = [['grp.mm', ['major','minor','harmonic','melodic']], ['grp.pb', ['pmaj','pmin','blues']], ['grp.modes', ['dorian','mixolydian','lydian','phrygian']]];
+  const MINORISH = ['minor','harmonic','melodic','pmin','blues'];
+  // Standard fingerings going up, [right hand, left hand], by the root's pitch class
+  const STD = ['12312345','54321321'];
+  const FING = {
+    major: { 0:STD, 7:STD, 2:STD, 9:STD, 4:STD, 11:['12312345','43214321'], 5:['12341234','54321321'], 6:['23412312','43213214'], 1:['23123412','32143213'], 8:['34123123','32143213'], 3:['31234123','32143213'], 10:['41231234','32143213'] },
+    minor: { 9:STD, 4:STD, 2:STD, 7:STD, 0:STD, 5:['12341234','54321321'], 11:['12312345','43213214'] },
+  };
+
+  const st = { pc: 0, letter: null, acc: 0, scale: 'major', hand: 'R', speed: 'medium' };
+  try {
+    const s = JSON.parse(localStorage.getItem('chordroom-scales') || 'null');
+    if (s && Number.isInteger(s.pc) && byId[s.scale]) {
+      st.pc = mod(s.pc); st.scale = s.scale;
+      if (Number.isInteger(s.letter) && s.letter >= 0 && s.letter < 7 && Number.isInteger(s.acc) && mod(NAT[s.letter] + s.acc) === st.pc) { st.letter = s.letter; st.acc = s.acc; }
+      if (['R','L','off'].includes(s.hand)) st.hand = s.hand;
+      if (['slow','medium','fast'].includes(s.speed)) st.speed = s.speed;
+    }
+  } catch (e) {}
+  const saveS = () => { try { localStorage.setItem('chordroom-scales', JSON.stringify(st)); } catch (e) {} };
+
+  // ---------- spelling: each letter once in 7-note scales ----------
+  function spellWith(L0, a0, sc) {
+    const rp = mod(NAT[L0] + a0), lt = sc.lt || SEVEN;
+    return sc.iv.map((iv, i) => {
+      const pc = mod(rp + iv);
+      let L = (L0 + lt[i]) % 7, d = mod(pc - NAT[L]); if (d > 6) d -= 12;
+      if (Math.abs(d) > 1 && sc.iv.length !== 7) {
+        for (const L2 of [(L + 6) % 7, (L + 1) % 7]) { let d2 = mod(pc - NAT[L2]); if (d2 > 6) d2 -= 12; if (Math.abs(d2) < Math.abs(d)) { L = L2; d = d2; } }
+      }
+      return { L, acc: d, pc, iv, name: NOTE(L, d) };
+    });
+  }
+  function candidates(pc) {
+    const out = [];
+    for (let L = 0; L < 7; L++) for (const a of [-1, 0, 1]) if (mod(NAT[L] + a) === pc && (a === 0 || BLACK.has(pc))) out.push([L, a]);
+    return out;
+  }
+  // The usual spelling: the one with fewest sharps and flats, unless the person typed one
+  function spelled(id = st.scale, pc = st.pc, letter = st.letter, acc = st.acc) {
+    const sc = byId[id];
+    if (letter != null && mod(NAT[letter] + acc) === pc) return spellWith(letter, acc, sc);
+    let best = null, bs = Infinity;
+    for (const [L, a] of candidates(pc)) {
+      const n = spellWith(L, a, sc);
+      const s = n.reduce((t, x) => t + Math.abs(x.acc) + (Math.abs(x.acc) > 1 ? 10 : 0), 0) - (LET[L] + ACC[a] === ROOTS[pc] ? 0.5 : 0);
+      if (s < bs) { bs = s; best = n; }
+    }
+    return best;
+  }
+  function view() {
+    const sc = byId[st.scale], notes = spelled(), base = 60 + st.pc;
+    const seq = notes.map(n => ({ ...n, m: base + n.iv }));
+    seq.push({ ...notes[0], m: base + 12, iv: 12 });
+    return { sc, notes, seq, title: title(notes[0].L, notes[0].acc, st.scale) };
+  }
+  function fingersFor() {
+    const t = FING[st.scale] && FING[st.scale][st.pc];
+    return t && st.hand !== 'off' ? t[st.hand === 'R' ? 0 : 1] : null;
+  }
+
+  // ---------- keyboard (C4 to C6) ----------
+  const LO = 60, HI = 84;
+  const fingerMark = (x, y, f) => `<circle class="fgc" cx="${x}" cy="${y}" r="7.5"/><text class="fg" x="${x}" y="${y + 3.5}" font-size="10">${f}</text>`;
+  function kbSVG(marks) {
+    const W = 28, H = 132, BW = 16, BH = 82;
+    let xi = 0, wh = '', bl = '';
+    for (let m = LO; m <= HI; m++) {
+      const b = BLACK.has(m % 12), k = marks.get(m);
+      const cls = 'key ' + (b ? 'black' : 'white') + (k && k.cls ? ' ' + k.cls : '');
+      if (!b) {
+        const x = xi * W;
+        wh += `<rect class="${cls}" data-sm="${m}" x="${x + 0.5}" y="0.5" width="${W - 1}" height="${H}" rx="3"/>`;
+        if (k && k.name) wh += `<text class="kl ${k.lc}" x="${x + W / 2}" y="${H - 10}" font-size="${k.name.length > 3 ? 8.5 : 11}">${k.name}</text>`;
+        else if (m % 12 === 0) wh += `<text class="kl c" x="${x + W / 2}" y="${H - 10}" font-size="8">${NOTE(0)}${m / 12 - 1}</text>`;
+        if (k && k.finger) wh += fingerMark(x + W / 2, H - 34, k.finger);
+        xi++;
+      } else {
+        const x = xi * W - BW / 2;
+        bl += `<rect class="${cls}" data-sm="${m}" x="${x}" y="0.5" width="${BW}" height="${BH}" rx="2"/>`;
+        if (k && k.name) bl += `<text class="kl ${k.lc}" x="${x + BW / 2}" y="${BH - 8}" font-size="${k.name.length > 2 ? 6 : 8}">${k.name}</text>`;
+        if (k && k.finger) bl += fingerMark(x + BW / 2, BH - 28, k.finger);
+      }
+    }
+    return { vb: `0 0 ${xi * W} ${H + 1}`, body: wh + bl };
+  }
+  const kbEl = $('scaleKb');
+  function drawKb(v = view()) {
+    const f = fingersFor(), marks = new Map(), last = v.seq.length - 1;
+    const add = (si, cls, lc) => { const n = v.seq[si]; marks.set(n.m, { name: n.name, cls, lc, finger: f ? f[si] : null }); };
+    if (!pr || pr.i >= pr.path.length) {
+      v.seq.forEach((n, i) => (i === 0 || i === last) ? add(i, 'on root', 'root') : add(i, 'on', 'on'));
+    } else {
+      const si = j => j <= pr.n ? j : 2 * pr.n - j;
+      const from = pr.i <= pr.n ? 0 : pr.n;
+      for (let j = from; j < pr.i; j++) add(si(j), 'done', 'on');
+      if (pr.i === 0) add(0, 'root', 'root');
+      if (pr.hint) marks.set(pr.path[pr.i], { cls: 'hintk' });
+    }
+    const k = kbSVG(marks);
+    kbEl.setAttribute('viewBox', k.vb);
+    kbEl.innerHTML = k.body;
+  }
+  function ping(m) {
+    const el = kbEl.querySelector(`[data-sm="${m}"]`); if (!el) return;
+    el.classList.add('ping'); setTimeout(() => el.classList.remove('ping'), 220);
+  }
+
+  // ---------- sound ----------
+  let timers = [];
+  const stopPlay = () => { timers.forEach(clearTimeout); timers = []; };
+  function playScale(dir = 'both') {
+    const CR = window.CR; if (!CR || !CR.audio()) return;
+    stopPlay();
+    let ms = view().seq.map(n => n.m);
+    if (dir === 'both') ms = ms.concat(ms.slice(0, -1).reverse());
+    const step = { slow: 0.5, medium: 0.32, fast: 0.2 }[st.speed], t0 = CR.time() + 0.04;
+    ms.forEach((m, i) => { CR.tone(m, t0 + i * step, 0.28, 1.3); timers.push(setTimeout(() => ping(m), i * step * 1000)); });
+  }
+
+  // ---------- practice: play the scale up and down by tapping the keys ----------
+  let pr = null;
+  function startPractice() {
+    stopPlay();
+    const up = view().seq.map(n => n.m);
+    pr = { path: up.concat(up.slice(0, -1).reverse()), n: up.length - 1, i: 0, miss: 0, hint: false };
+    showPr(); drawKb();
+  }
+  function endPractice() { pr = null; $('sPr').hidden = true; $('sPractice').setAttribute('aria-pressed', 'false'); drawKb(); }
+  function showPr() {
+    $('sPr').hidden = false; $('sPractice').setAttribute('aria-pressed', 'true');
+    const L = pr.path.length, root = view().notes[0].name, done = pr.i >= L;
+    let msg;
+    if (done) msg = pr.miss ? T('pr.done', pr.miss) : T('pr.clean');
+    else if (pr.i === 0) msg = T('pr.start', root);
+    else msg = T('pr.step', pr.i <= pr.n, pr.i + 1, L, pr.miss);
+    $('sPrMsg').textContent = msg;
+    $('sPrHint').hidden = done; $('sPrAgain').hidden = !done;
+    $('sPrStop').textContent = done ? T('pr.close') : T('pr.stop');
+  }
+  kbEl.addEventListener('pointerdown', e => {
+    const r = e.target.closest('[data-sm]'); if (!r) return;
+    const m = +r.dataset.sm, CR = window.CR;
+    if (CR && CR.audio()) CR.tone(m, CR.time() + 0.01, 0.3, 1.6);
+    if (!pr || pr.i >= pr.path.length) { ping(m); return; }
+    if (m === pr.path[pr.i]) { pr.i++; pr.hint = false; drawKb(); showPr(); }
+    else { pr.miss++; showPr(); r.classList.add('miss'); setTimeout(() => r.classList.remove('miss'), 350); }
+  });
+
+  // ---------- patterns ----------
+  const nts = a => `<span class="nts">${a.join(' ')}</span>`;
+  const listJoin = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' ' + T('and') + ' ' + a[a.length - 1];
+  const stepWord = d => d === 1 ? T('step.H') : d === 2 ? T('step.W') : d === 3 ? T('step.W') + '+' + T('step.H') : d === 4 ? '2' + T('step.W') : String(d);
+  const card = (cls, head, body, acts = []) => `<div class="pat ${cls}"><h4>${head}</h4><p>${body}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>`;
+  const go = (label, pc, id, L = null, a = 0) => `<button class="chip" data-go="${mod(pc)}|${L == null ? '' : L}|${a}|${id}">${T('go', label)} →</button>`;
+  const accCount = ns => {
+    const s = ns.filter(n => n.acc > 0).length, f = ns.filter(n => n.acc < 0).length;
+    return [s && T('count.sharp', s), f && T('count.flat', f)].filter(Boolean).join(' ' + T('and') + ' ') || T('noacc');
+  };
+
+  function patterns(v) {
+    const { sc, notes, seq } = v, id = st.scale, out = [];
+    const D = [...sc.deg, '8'], r0 = notes[0];
+    const steps = seq.slice(1).map((n, i) => n.m - seq[i].m);
+
+    // 1. The step recipe
+    const halves = steps.map((d, i) => d === 1 ? `${D[i]}–${D[i + 1]}` : null).filter(Boolean);
+    let body = T(id === 'major' ? 'p.steps.major' : 'p.steps.other') + T('p.steps.def', steps.includes(3));
+    body += halves.length ? T('p.steps.halves', listJoin(halves)) : T('p.steps.none');
+    out.push(card('ft-t', T('p.steps.t', steps.map(stepWord).join(' ')), body));
+
+    // 2. Two matching halves of the major scale
+    if (id === 'major') out.push(card('ft-t', T('p.halves.t'),
+      T('p.halves', nts(seq.slice(0, 4).map(n => n.name)), nts(seq.slice(4).map(n => n.name)), [1, 2, 3].map(i => stepWord(steps[i - 1])).join(' '))));
+
+    // 3. One-note differences between related scales on the same root
+    if (sc.cmp) {
+      const o = byId[sc.cmp], on = spellWith(r0.L, r0.acc, o), ot = title(r0.L, r0.acc, o.id);
+      const diffs = sc.iv.map((iv, i) => iv !== o.iv[i] ? T('p.cmp.diff', T('ord', i), iv > o.iv[i], on[i].name, notes[i].name) : null).filter(Boolean);
+      out.push(card('ft-s', T('p.cmp.t', ot), T('p.cmp', v.title, ot, listJoin(diffs), diffs.length === 1), [go(ot, st.pc, o.id, r0.L, r0.acc)]));
+    }
+    if (id === 'pmaj' || id === 'pmin') {
+      const o = byId[id === 'pmaj' ? 'major' : 'minor'], on = spellWith(r0.L, r0.acc, o), ot = title(r0.L, r0.acc, o.id);
+      const drop = o.iv.map((iv, i) => sc.iv.includes(iv) ? null : T('p.pent.drop', T('ord', i), on[i].name)).filter(Boolean);
+      out.push(card('ft-s', T('p.pent.t'), T('p.pent', v.title, ot, listJoin(drop)), [go(ot, st.pc, o.id, r0.L, r0.acc)]));
+    }
+    if (id === 'blues') {
+      const p = title(r0.L, r0.acc, 'pmin');
+      out.push(card('ft-s', T('p.blues.t'), T('p.blues', v.title, p, notes[3].name, notes[2].name, notes[4].name), [go(p, st.pc, 'pmin', r0.L, r0.acc)]));
+    }
+
+    // 4. Relatives: the same keys starting somewhere else
+    const rel = { major: [5, 'minor'], minor: [2, 'major'], pmaj: [4, 'pmin'], pmin: [1, 'pmaj'] }[id];
+    if (rel) {
+      const n = notes[rel[0]], rt = title(n.L, n.acc, rel[1]);
+      out.push(card('ft-t', T('p.rel.t', rt), T('p.rel', rt, T('ord', rel[0]), n.name), [go(rt, n.pc, rel[1], n.L, n.acc)]));
+    }
+    if (sc.par != null) {
+      const n = notes[sc.par], pt = title(n.L, n.acc, 'major');
+      out.push(card('ft-t', T('p.rel.t', pt), T('p.par', v.title, pt, T('ord', sc.nthI)), [go(pt, n.pc, 'major', n.L, n.acc)]));
+    }
+
+    // 5. Key signature / black keys
+    const blk = notes.filter(n => BLACK.has(n.pc));
+    if (id === 'major' || id === 'minor') {
+      const byOrd = o => (a, b) => o.indexOf(LET[a.L]) - o.indexOf(LET[b.L]);
+      const sh = notes.filter(n => n.acc > 0).sort(byOrd('FCGDAEB')), fl = notes.filter(n => n.acc < 0).sort(byOrd('BEADGCF'));
+      let t = !sh.length && !fl.length ? T('p.sig.none', v.title) :
+        T('p.sig.has', v.title, [sh.length && T('count.sharp', sh.length) + ': ' + nts(sh.map(n => n.name)), fl.length && T('count.flat', fl.length) + ': ' + nts(fl.map(n => n.name))].filter(Boolean).join(' ' + T('and') + ' '));
+      t += T('p.sig.order', nts([3,0,4,1,5,2,6].map(L => NOTE(L, 1))), nts([6,2,5,1,4,0,3].map(L => NOTE(L, -1))));
+      out.push(card('ft-d', T('p.sig.t'), t));
+    } else {
+      const names = nts(blk.map(n => n.name));
+      const t = !blk.length ? T('p.blk.none') : blk.length === notes.length ? T('p.blk.all', names) : T('p.blk.some', T('count.black', blk.length), names);
+      out.push(card('ft-d', T('p.blk.t'), t));
+    }
+
+    // 6. Neighbours on the circle of fifths: one note changes
+    if (id === 'major' || id === 'minor') {
+      const own = new Set(notes.map(n => n.pc));
+      const nb = [7, 5].map(d => {
+        const n2 = spelled(id, mod(st.pc + d), null, 0), s2 = new Set(n2.map(n => n.pc));
+        return { pc: mod(st.pc + d), t: title(n2[0].L, n2[0].acc, id), gone: notes.find(n => !s2.has(n.pc)), add: n2.find(n => !own.has(n.pc)) };
+      });
+      out.push(card('ft-s', T('p.nb.t'), T('p.nb', nb[0].t, nb[0].gone.name, nb[0].add.name, nb[1].t, nb[1].gone.name, nb[1].add.name),
+        [go(nb[0].t, nb[0].pc, id), go(nb[1].t, nb[1].pc, id)]));
+    }
+
+    // 7. Fingering
+    const f = fingersFor();
+    if (f) {
+      const R = st.hand === 'R';
+      let grp = f[0];
+      for (let i = 1; i < f.length; i++) grp += ((R && f[i] < f[i - 1]) || (!R && f[i] > f[i - 1]) ? ' · ' : ' ') + f[i];
+      const thumbs = seq.filter((n, i) => f[i] === '1').map(n => n.name);
+      const onBlack = seq.some((n, i) => f[i] === '1' && BLACK.has(n.pc));
+      const fam = Object.entries(FING[id]).filter(([p, x]) => +p !== st.pc && x[R ? 0 : 1] === f)
+        .map(([p]) => { const r = spelled(id, +p, null, 0)[0]; return title(r.L, r.acc, id); });
+      out.push(card('ft-d', T('p.fg.t', R), T('p.fg.up', nts([grp])) + T('p.fg.cross', R) + T('p.fg.thumb', nts(thumbs), onBlack) +
+        (fam.length ? T('p.fg.fam', listJoin(fam)) : T('p.fg.own'))));
+    }
+
+    // 8. Other spelling of a black-key root
+    if (BLACK.has(st.pc) && notes.length === 7) {
+      const alt = candidates(st.pc).find(([L]) => L !== r0.L);
+      if (alt) {
+        const an = spellWith(alt[0], alt[1], sc), bad = an.some(n => Math.abs(n.acc) > 1), at = title(alt[0], alt[1], st.scale);
+        out.push(card('ft-t', T('p.enh.t', at), T('p.enh', at, bad ? T('p.enh.bad') : T('p.enh.has', accCount(an)), accCount(notes)), [go(at, st.pc, st.scale, alt[0], alt[1])]));
+      }
+    }
+    return out.join('');
+  }
+
+  // ---------- circle of fifths ----------
+  const COF = [0,7,2,9,4,11,6,1,8,3,10,5];
+  const COF_MAJ = ['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F'];
+  const COF_SIG = ['','1♯','2♯','3♯','4♯','5♯','6♯','5♭','4♭','3♭','2♭','1♭'];
+  const COF_MIN = ['A','E','B','F♯','C♯','G♯','D♯','B♭','F','C','G','D'];
+  const noteOf = s => [LET.indexOf(s[0]), s[1] === '♯' ? 1 : s[1] === '♭' ? -1 : 0];
+  // Keys with two names (5, 6 and 7 sharps or flats) share a slice: sharp spelling outside, flat inside
+  const ENH = { 5: [['B','5♯','G♯'], ['C♭','7♭','A♭']], 6: [['F♯','6♯','D♯'], ['G♭','6♭','E♭']], 7: [['C♯','7♯','A♯'], ['D♭','5♭','B♭']] };
+  const cofRow = (i, v) => ENH[i] ? ENH[i][v || 0] : [COF_MAJ[i], COF_SIG[i], COF_MIN[i]];
+  function drawCof() {
+    const sc = byId[st.scale], minorish = MINORISH.includes(st.scale), notes = spelled();
+    const sn = minorish ? notes[['pmin', 'blues'].includes(st.scale) ? 1 : 2] : sc.par != null ? notes[sc.par] : notes[0];
+    const hi = COF.indexOf(sn.pc), hv = sn.acc < 0 ? 1 : 0;
+    const P = (r, deg) => { const a = deg * Math.PI / 180; return [160 + r * Math.cos(a), 160 + r * Math.sin(a)]; };
+    const f = ([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2);
+    const wedge = (r1, r2, a0, a1) => `M${f(P(r2, a0))} A${r2} ${r2} 0 0 1 ${f(P(r2, a1))} L${f(P(r1, a1))} A${r1} ${r1} 0 0 0 ${f(P(r1, a0))}Z`;
+    const hu = I18N.lang === 'hu';
+    let s = '';
+    COF.forEach((pc, i) => {
+      const a = i * 30 - 90, split = !!ENH[i];
+      (ENH[i] || [cofRow(i)]).forEach(([M, sig, m], v) => {
+        const on = i === hi && (!split || v === hv);
+        const oc = on && !minorish ? ' cur' : '', ic = on && minorish ? ' cur' : '';
+        const [mL, mA] = noteOf(M), [nL, nA] = noteOf(m);
+        const maj = NOTE(mL, mA), mi = NOTE(nL, nA), ml = hu ? mi.toLowerCase() : mi + 'm';
+        const o = split ? (v ? [112, 134] : [134, 156]) : [112, 156];
+        const n = split ? (v ? [70, 91] : [91, 112]) : [70, 112];
+        s += `<path class="o${oc}" data-cof="o:${i}:${v}" d="${wedge(o[0], o[1], a - 15, a + 15)}"><title>${title(mL, mA, 'major')}</title></path>`;
+        s += `<path class="i${ic}" data-cof="i:${i}:${v}" d="${wedge(n[0], n[1], a - 15, a + 15)}"><title>${title(nL, nA, 'minor')}</title></path>`;
+        if (split) {
+          const [x1, y1] = P((o[0] + o[1]) / 2, a), [x3, y3] = P((n[0] + n[1]) / 2, a);
+          s += `<text class="${oc}" x="${x1}" y="${y1 + 4}" font-size="11">${maj}<tspan class="sig${oc}" font-size="8" dx="2">${sig}</tspan></text>`;
+          s += `<text class="${ic}" x="${x3}" y="${y3 + 3.5}" font-size="${ml.length > 4 ? 8.5 : 10}">${ml}</text>`;
+        } else {
+          const [x1, y1] = P(140, a), [x2, y2] = P(120, a), [x3, y3] = P(91, a);
+          s += `<text class="${oc}" x="${x1}" y="${y1 + 5}" font-size="${maj.length > 2 ? 12 : 15}">${maj}</text>`;
+          if (sig) s += `<text class="sig${oc}" x="${x2}" y="${y2 + 3}" font-size="9">${sig}</text>`;
+          s += `<text class="${ic}" x="${x3}" y="${y3 + 4}" font-size="${ml.length > 4 ? 10 : 12}">${ml}</text>`;
+        }
+      });
+    });
+    const sig = cofRow(hi, hv)[1], n = sig ? +sig[0] : 0;
+    s += `<text class="mid" x="160" y="162" font-size="28">${sig || '0'}</text>`;
+    s += `<text class="sig" x="160" y="180" font-size="10">${T('cof.unit', n, sig.includes('♯'))}</text>`;
+    $('sCof').innerHTML = s;
+  }
+
+  // ---------- typing a scale's name, in any of the three languages ----------
+  const TYPES = [
+    [/^(|maj|major|ionian|maggiore|magg|ionico|ionica|dur|dúr)$/, 'major'],
+    [/^(m|min|minor|natural minor|nat minor|aeolian|minore|minore naturale|eolio|eolia|moll|természetes moll|termeszetes moll)$/, 'minor'],
+    [/^(harm|harmonic|harmonic minor|harm minor|m harmonic|armonica|minore armonica|harmonikus|harmonikus moll)$/, 'harmonic'],
+    [/^(mel|melodic|melodic minor|mel minor|jazz minor|m melodic|melodica|minore melodica|melodikus|melodikus moll)$/, 'melodic'],
+    [/^(pent|penta|pentatonic|major pentatonic|maj pent|major pent|maj pentatonic|pentatonica|pentatonica maggiore|pentaton|dúr pentaton|dur pentaton)$/, 'pmaj'],
+    [/^(m pent|m pentatonic|minor pent|minor pentatonic|min pent|min pentatonic|pentatonica minore|moll pentaton)$/, 'pmin'],
+    [/^(blues|minor blues)$/, 'blues'],
+    [/^(dorian|dorico|dorica|dór|dor)$/, 'dorian'], [/^(mixolydian|misolidio|misolidia|mixolíd|mixolid)$/, 'mixolydian'],
+    [/^(lydian|lidio|lidia|líd|lid)$/, 'lydian'], [/^(phrygian|frigio|frigia|fríg|frig)$/, 'phrygian'],
+  ];
+  const IT_N = { do: 0, re: 1, mi: 2, fa: 3, sol: 4, la: 5, si: 6 };
+  const HU_N = { c:[0,0], cisz:[0,1], cesz:[0,-1], ces:[0,-1], d:[1,0], disz:[1,1], desz:[1,-1], e:[2,0], eisz:[2,1], esz:[2,-1], es:[2,-1], f:[3,0], fisz:[3,1], fesz:[3,-1], g:[4,0], gisz:[4,1], gesz:[4,-1], a:[5,0], aisz:[5,1], asz:[5,-1], as:[5,-1], h:[6,0], hisz:[6,1], b:[6,-1] };
+  const ROOTERS = {
+    en: t => { const m = t.match(/^([a-g])\s?(#|sharp|b(?!lues)|flat)?\s*(.*)$/); return m && [LET.indexOf(m[1].toUpperCase()), !m[2] ? 0 : (m[2] === '#' || m[2] === 'sharp') ? 1 : -1, m[3]]; },
+    it: t => { const m = t.match(/^(do|re|mi|fa|sol|la|si)\s?(#|diesis|b(?!lues)|bemolle)?\s*(.*)$/); return m && [IT_N[m[1]], !m[2] ? 0 : (m[2] === '#' || m[2] === 'diesis') ? 1 : -1, m[3]]; },
+    hu: t => { const m = t.match(/^(cisz|cesz|ces|disz|desz|eisz|esz|es|fisz|fesz|gisz|gesz|aisz|asz|as|hisz|[a-h])(?![a-zà-ž])\s*(.*)$/); return m && [...HU_N[m[1]], m[2]]; },
+  };
+  function parse(txt) {
+    const t = txt.trim().toLowerCase().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/\s+/g, ' ');
+    const order = [I18N.lang, ...I18N.LANGS.filter(l => l !== I18N.lang)];
+    for (const l of order) {
+      const r = ROOTERS[l](t); if (!r) continue;
+      const rest = r[2].replace(/^-/, '').replace(/\b(scale|key|mode|of|scala|di|modo|skála|skala|hangnem)\b/g, '').replace(/\s+/g, ' ').trim();
+      const hit = TYPES.find(([re]) => re.test(rest));
+      if (hit) return { pc: mod(NAT[r[0]] + r[1]), letter: r[0], acc: r[1], scale: hit[1] };
+    }
+    return null;
+  }
+  const msgHint = () => { const m = $('sMsg'); m.removeAttribute('data-bad'); m.innerHTML = T('sc.keys'); };
+  $('sFind').addEventListener('submit', e => {
+    e.preventDefault();
+    const msg = $('sMsg'), p = parse($('sInput').value);
+    if (!p) { msg.setAttribute('data-bad', ''); msg.textContent = T('msg.bad'); return; }
+    msg.removeAttribute('data-bad');
+    setScale({ ...p, play: true });
+    msg.textContent = T('msg.ok', view().title);
+    $('sInput').select();
+  });
+
+  // ---------- rendering ----------
+  function render() {
+    const v = view(), { sc, notes, seq } = v, last = seq.length - 1;
+    $('sRoots').innerHTML = ROOTS.map((n, i) => { const [L, a] = noteOf(n); return `<button class="root-btn${BLACK.has(i) ? ' blk' : ''}" data-sroot="${i}">${NOTE(L, a)}</button>`; }).join('');
+    $('sTypes').innerHTML = GROUPS.map(([g, ids]) => `<div class="grp"><p class="label">${T(g)}</p>${ids.map(id => `<button class="chip" data-scale="${id}">${btnName(id)}</button>`).join('')}</div>`).join('');
+    document.querySelectorAll('[data-sroot]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sroot === st.pc));
+    document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === st.scale));
+    document.querySelectorAll('[data-hand]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hand === st.hand));
+    document.querySelectorAll('[data-sspeed]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sspeed === st.speed));
+    const blk = notes.filter(n => BLACK.has(n.pc)).length;
+    $('sKicker').textContent = T('kicker', notes.length, blk);
+    $('sTitle').textContent = v.title;
+    $('sAbout').textContent = SCA[st.scale][li()];
+    $('sSteps').innerHTML = seq.map((n, i) => {
+      let s = '';
+      if (i) { const d = n.m - seq[i - 1].m; s = `<span class="step${d === 1 ? ' h' : d > 2 ? ' wh' : ''}">${stepWord(d)}</span>`; }
+      return s + `<div class="tone${i === 0 || i === last ? ' is-root' : ''}"><b>${n.name}</b><span>${i === last ? '8' : sc.deg[i]}</span></div>`;
+    }).join('');
+    $('sPatTitle').textContent = T('pat.title', v.title);
+    $('sPats').innerHTML = patterns(v);
+    const f = fingersFor(), hu = I18N.lang === 'hu';
+    const minorList = listJoin(SEVEN.map(L => hu ? NOTE(L).toLowerCase() : NOTE(L)));
+    $('sHint').innerHTML = `<span class="legend"><i class="sw" style="background:var(--root)"></i>${T('lg.sroot')}</span><span class="legend"><i class="sw" style="background:var(--accent)"></i>${T('lg.snotes')}</span>` +
+      (f ? T('fing.on', st.hand === 'R') : st.hand !== 'off' ? T('fing.none', minorList) : '') + T('click');
+    drawKb(v); drawCof();
+  }
+
+  function setScale(o) {
+    stopPlay(); if (pr) endPractice();
+    st.pc = mod(o.pc); if (o.scale) st.scale = o.scale;
+    st.letter = o.letter == null ? null : o.letter; st.acc = o.letter == null ? 0 : o.acc;
+    saveS(); render();
+    if (o.play) playScale('up');
+  }
+
+  $('scalesView').addEventListener('click', e => {
+    const t = e.target.closest('button, path[data-cof]'); if (!t) return;
+    const d = t.dataset;
+    if (d.sroot != null) setScale({ pc: +d.sroot });
+    else if (d.scale) setScale({ pc: st.pc, scale: d.scale, letter: st.letter, acc: st.acc });
+    else if (d.hand) { st.hand = d.hand; saveS(); render(); }
+    else if (d.sspeed) { st.speed = d.sspeed; saveS(); render(); }
+    else if (d.go) {
+      const [pc, L, a, id] = d.go.split('|');
+      setScale({ pc: +pc, letter: L === '' ? null : +L, acc: +a, scale: id, play: true });
+      if (innerWidth < 980) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } else if (d.cof) {
+      const [ring, i, v] = d.cof.split(':');
+      const row = cofRow(+i, +v);
+      const [L, a] = noteOf(ring === 'o' ? row[0] : row[2]);
+      const keep = ring === 'o' ? ['major', 'pmaj'] : MINORISH;
+      setScale({ pc: mod(NAT[L] + a), letter: L, acc: a, scale: keep.includes(st.scale) ? st.scale : ring === 'o' ? 'major' : 'minor', play: true });
+    }
+  });
+  $('sPlay').addEventListener('click', () => { if (pr) endPractice(); playScale(); });
+  $('sPractice').addEventListener('click', () => pr ? endPractice() : startPractice());
+  $('sPrHint').addEventListener('click', () => { if (pr) { pr.hint = true; drawKb(); } });
+  $('sPrAgain').addEventListener('click', startPractice);
+  $('sPrStop').addEventListener('click', endPractice);
+
+  document.addEventListener('keydown', e => {
+    if (document.body.dataset.view !== 'scales' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) { if (e.key === 'Escape') t.blur(); return; }
+    if (e.key === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); playScale(); }
+    else if (e.key === '/') { e.preventDefault(); $('sInput').focus(); }
+    else if (e.key === 'Escape') { stopPlay(); if (pr) endPractice(); }
+  });
+
+  // ---------- pages ----------
+  function route() {
+    const v = location.hash === '#scales' ? 'scales' : 'chords';
+    document.body.dataset.view = v;
+    $('chordsView').hidden = v !== 'chords';
+    $('scalesView').hidden = v !== 'scales';
+    $('navChords').setAttribute('aria-current', v === 'chords' ? 'page' : 'false');
+    $('navScales').setAttribute('aria-current', v === 'scales' ? 'page' : 'false');
+    $('tagline').textContent = T(v === 'chords' ? 'tag.chords' : 'tag.scales');
+    if (v !== 'scales') stopPlay();
+  }
+  addEventListener('hashchange', route);
+  I18N.on(() => { render(); msgHint(); if (pr) showPr(); route(); });
+  render();
+  msgHint();
+  route();
+}
+</script>
+
+</body>
+</html>
