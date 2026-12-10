@@ -9,5 +9,4 @@ A piano practice page in one HTML file, in English, Italian and Hungarian, with 
 
 Live at **https://nucc.github.io/soundschool/** (`#scales` for the Scales page). Every push to `main` publishes it again through GitHub Pages (`.github/workflows/pages.yml`).
 
-To run it locally, open
-Open `index.html` in a browser. Nothing to build or install; fonts load from Google Fonts and sound is made with the Web Audio API. Choices (language, key, scale, sequence) are remembered in the browser's local storage.
+To run it locally, open `index.html` in a browser. Nothing to build or install; fonts load from Google Fonts and sound is made with the Web Audio API. Choices (language, key, scale, sequence) are remembered in the browser's local storage.
