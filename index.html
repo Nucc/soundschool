@@ -778,9 +778,23 @@ const I18N = (() => {
       master = ctx.createGain(); master.gain.value = 0.8;
       master.connect(comp).connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
+  // iPhones mute web sound with the ring/silent switch unless the page says it plays media
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  // Browsers let sound start only from a tap, click or key press. Phones don't count every touch
+  // (Chrome on Android not the start of one, Safari wants sound made in it), so sound is woken on
+  // the first of each, wherever it lands, with a silent note, until it runs.
+  const WAKE = ['pointerdown', 'touchend', 'mousedown', 'click', 'keydown'];
+  function wake() {
+    const c = audio(); if (!c) return;
+    const s = c.createBufferSource();
+    s.buffer = c.createBuffer(1, 1, 22050);
+    s.connect(c.destination); s.start(0);
+    if (c.state === 'running') WAKE.forEach(t => removeEventListener(t, wake, true));
+  }
+  WAKE.forEach(t => addEventListener(t, wake, true));
   function tone(midi, t, vel, dur = 2.6) {
     const f = 440 * Math.pow(2, (midi - 69) / 12);
     const g = ctx.createGain();
