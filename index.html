@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chord Room</title>
-<meta name="claude:search" content="Chord Room is a piano practice page in English, Italian and Hungarian, with note names in each language (C D E, Do Re Mi, or C D E with H and B). On Chords, pick a root and chord type to see the keys, hear the chord and build chord sequences. On Scales, type or pick a scale such as C major or F sharp minor to see which keys to press with fingering, practise it by tapping the keys, and learn patterns like step recipes, relative keys and the circle of fifths.">
+<meta name="claude:search" content="Chord Room is a piano practice page in English, Italian and Hungarian, with note names in each language (C D E, Do Re Mi, or C D E with H and B). On Chords, pick a root and chord type to see the keys, hear the chord and build chord sequences. On Scales, type or pick a scale such as C major or F sharp minor to see which keys to press with fingering, practise it by tapping the keys, and learn patterns like step recipes, relative keys and the circle of fifths. On Frequency, sweep two tones, hear them together and see where the interval lands on the Plomp-Levelt roughness curve, with a harmonics ladder and intervals ranked from smooth to rough, to learn why harmony sounds the way it does.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -236,6 +236,57 @@ kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-hei
 .cof tspan.sig { fill: var(--muted); font-weight: 500; }
 .cof tspan.cur { fill: var(--accent-ink); }
 
+/* Frequency page */
+.fq-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.fq-badge { font-family: var(--font-mono); font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); white-space: nowrap; }
+.fq-legend { font-size: 13px; color: var(--muted); margin: 0 0 6px; display: flex; flex-wrap: wrap; row-gap: 4px; }
+.fq-sw-cons { background: none; border-left: 2px dashed var(--t); width: 0; border-radius: 0; margin: 0 5px; }
+.fq-fig { position: relative; height: 280px; touch-action: none; cursor: ew-resize; }
+.fq-wavebox { position: relative; height: 72px; margin-top: 6px; border-top: 1px solid var(--line); }
+.fq-ladder { position: relative; height: 340px; }
+.fq-fig svg, .fq-wavebox svg, .fq-ladder svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.fq-line { fill: none; stroke: var(--s); stroke-width: 2.5; stroke-linejoin: round; }
+.fq-area { fill: color-mix(in srgb, var(--s) 14%, transparent); }
+.fq-cons { stroke: var(--t); stroke-dasharray: 3 4; stroke-width: 1; opacity: 0.75; }
+.fq-cl { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; fill: var(--t); text-anchor: middle; }
+.fq-ax { font-size: 11px; fill: var(--muted); }
+.fq-base { stroke: var(--line); }
+.fq-mk { stroke: var(--accent); stroke-width: 2; }
+.fq-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
+.fq-tip { font-family: var(--font-mono); font-size: 12px; font-weight: 700; fill: var(--accent); }
+.fq-wl { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.fq-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+@media (max-width: 640px) { .fq-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fq-stats div { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.fq-stats dt { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.fq-stats dd { margin: 2px 0 0; font-family: var(--font-mono); font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.fq-stats small { display: block; color: var(--muted); font-family: var(--font-body); font-weight: 400; font-size: 12px; margin-top: 2px; }
+.fq-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 16px; }
+@media (max-width: 560px) { .fq-ctl { grid-template-columns: 1fr; } }
+.fq-field { display: grid; gap: 6px; min-width: 0; }
+.fq-field .label { margin: 0; }
+.fq-field output { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; color: var(--ink); margin-left: 4px; }
+.fq-field input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+.fq-field select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); min-width: 0; }
+.fq-btns { margin-top: 16px; }
+.lad-lo { stroke: var(--root); stroke-width: 3; stroke-linecap: round; }
+.lad-hi { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.lad-ok { stroke: var(--t); stroke-width: 2; }
+.lad-bad { stroke: var(--d); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.lad-t { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.lad-h { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+#fqLadderNote { margin: 8px 0 0; }
+.fq-ints { display: grid; gap: 3px; }
+.fq-int { display: grid; grid-template-columns: 50px minmax(0, 1fr) minmax(50px, 110px) 38px; gap: 10px; align-items: center; text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+.fq-int:hover { border-color: var(--line); background: var(--surface-2); }
+.fq-int[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.fq-int .r { font-family: var(--font-mono); font-weight: 700; }
+.fq-int .v { font-family: var(--font-mono); text-align: right; color: var(--muted); font-size: 12px; }
+.fq-int .bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.fq-int .bar i { display: block; height: 100%; border-radius: 4px; }
+.fq-why p { margin: 0 0 10px; color: var(--muted); }
+.fq-why p:last-child { margin-bottom: 0; }
+
 @media (prefers-reduced-motion: reduce) { .key { transition: none; } }
 </style>
 </head>
@@ -248,6 +299,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-hei
     <nav class="views" data-ta="nav.pages" aria-label="Pages">
       <a href="#chords" id="navChords" data-t="nav.chords">Chords</a>
       <a href="#scales" id="navScales" data-t="nav.scales">Scales</a>
+      <a href="#frequency" id="navFreq" data-t="nav.freq">Frequency</a>
     </nav>
     <div class="seg small langs" id="langSeg" role="group" data-ta="lang.label" aria-label="Language">
       <button data-lang="en" lang="en">English</button>
@@ -415,6 +467,60 @@ kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-hei
       <h2 id="sPatTitle"></h2>
       <p class="sub" data-t="pat.sub"></p>
       <div class="pats" id="sPats"></div>
+    </section>
+  </div>
+</main>
+
+<main class="wrap layout" id="freqView" hidden>
+  <div class="stand">
+    <section class="panel">
+      <div class="fq-head">
+        <div>
+          <h2 data-t="fq.h">Ratio and roughness</h2>
+          <p class="sub" data-t="fq.sub"></p>
+        </div>
+        <span class="fq-badge" id="fqBadge" aria-live="polite"></span>
+      </div>
+      <div class="fq-legend">
+        <span class="legend"><i class="sw" style="background:var(--s)"></i><span data-t="fq.curve"></span></span>
+        <span class="legend"><i class="sw" style="background:var(--accent)"></i><span data-t="fq.wave"></span></span>
+        <span class="legend"><i class="sw fq-sw-cons"></i><span data-t="fq.cons"></span></span>
+      </div>
+      <div class="fq-fig" id="fqFig"><svg id="fqCurve" role="img" data-ta="fq.curve" aria-label="Roughness curve"></svg></div>
+      <div class="fq-wavebox"><svg id="fqWave" aria-hidden="true"></svg></div>
+      <dl class="fq-stats" id="fqStats"></dl>
+      <div class="fq-ctl">
+        <label class="fq-field"><span class="label"><span data-t="fq.root">Root pitch</span> <output id="fqRootOut"></output></span><input type="range" id="fqRoot" min="33" max="81" step="1"></label>
+        <label class="fq-field"><span class="label"><span data-t="fq.ratio">Frequency ratio</span> <output id="fqRatioOut"></output></span><input type="range" id="fqRatio" min="1" max="2.05" step="0.001"></label>
+        <label class="fq-field"><span class="label" data-t="fq.preset">Interval</span><select id="fqPreset"></select></label>
+        <label class="fq-field"><span class="label" data-t="fq.timbre">Harmonics</span><select id="fqTimbre"></select></label>
+      </div>
+      <div class="controls fq-btns">
+        <button class="play" id="fqListen"><svg viewBox="0 0 10 10" aria-hidden="true"><path id="fqListenIc" d="M1 0.5 L9.5 5 L1 9.5 Z"/></svg><span id="fqListenT">Listen</span></button>
+        <button class="ghost" id="fqSweep" aria-pressed="false"></button>
+      </div>
+      <p class="hint" data-t="fq.hint"></p>
+    </section>
+  </div>
+
+  <div class="score">
+    <section class="panel">
+      <h2 data-t="fq.lad.h">Harmonics ladder</h2>
+      <p class="sub" data-t="fq.lad.sub"></p>
+      <div class="fq-ladder"><svg id="fqLadder" aria-hidden="true"></svg></div>
+      <p class="hint" id="fqLadderNote"></p>
+    </section>
+    <section class="panel">
+      <h2 data-t="fq.tab.h">Intervals, smooth to rough</h2>
+      <p class="sub" data-t="fq.tab.sub"></p>
+      <div class="fq-ints" id="fqInts"></div>
+    </section>
+    <section class="panel fq-why">
+      <h2 data-t="fq.why.h">Why it works</h2>
+      <p data-t="fq.why.1"></p>
+      <p data-t="fq.why.2"></p>
+      <p data-t="fq.why.3"></p>
+      <p data-t="fq.why.4"></p>
     </section>
   </div>
 </main>
@@ -597,6 +703,54 @@ const I18N = (() => {
     'p.enh': [(at, has, mine) => `Same keys, other names: ${at} ${has}, against ${mine} here. Musicians usually pick the spelling with fewer.`, (at, has, mine) => `Stessi tasti, altri nomi: ${at} ${has}, contro ${mine} qui. Di solito si sceglie la grafia con meno alterazioni.`, (at, has, mine) => `Ugyanazok a billentyűk, más nevekkel: ${at} – ${has}, itt pedig ${mine}. Általában a kevesebb módosítójelet használó írásmódot választják.`],
     'p.enh.bad': ['needs double sharps or flats', 'richiede doppi diesis o bemolli', 'dupla keresztet vagy bét igényel'],
     'p.enh.has': [a => `has ${a}`, a => `ha ${a}`, a => a],
+    'nav.freq': ['Frequency', 'Frequenza', 'Frekvencia'],
+    'tag.freq': ['Sweep two tones and hear why some intervals sound smooth.', 'Muovi due suoni e senti perché alcuni intervalli suonano dolci.', 'Hangolj el két hangot, és halld meg, miért szól simán néhány hangköz.'],
+    'fq.h': ['Ratio and roughness', 'Rapporto e asprezza', 'Arány és érdesség'],
+    'fq.sub': ['Drag along the curve. Dips are intervals whose harmonics line up; peaks are where they rub.', 'Trascina lungo la curva. Le valli sono intervalli i cui armonici coincidono; i picchi sono dove si scontrano.', 'Húzd végig a görbén. A völgyek azok a hangközök, ahol a felhangok egybeesnek; a csúcsokon súrlódnak.'],
+    'fq.curve': ['Roughness curve', 'Curva di asprezza', 'Érdességi görbe'],
+    'fq.wave': ['Combined waveform', 'Forma d’onda combinata', 'Összegzett hullámforma'],
+    'fq.cons': ['Simple ratios', 'Rapporti semplici', 'Egyszerű arányok'],
+    'fq.rough': ['rough', 'aspro', 'érdes'],
+    'fq.smooth': ['smooth', 'dolce', 'sima'],
+    'fq.freqs': ['Frequencies', 'Frequenze', 'Frekvenciák'],
+    'fq.beat': ['Beating', 'Battimenti', 'Lebegés'],
+    'fq.roughness': ['Roughness', 'Asprezza', 'Érdesség'],
+    'fq.piano': ['On a piano', 'Sul pianoforte', 'Zongorán'],
+    'fq.root': ['Root pitch', 'Nota di base', 'Alaphang'],
+    'fq.ratio': ['Frequency ratio', 'Rapporto di frequenza', 'Frekvenciaarány'],
+    'fq.preset': ['Interval', 'Intervallo', 'Hangköz'],
+    'fq.custom': ['Custom', 'Libero', 'Egyéni'],
+    'fq.timbre': ['Harmonics', 'Armonici', 'Felhangok'],
+    'fq.pure': ['Pure (sine)', 'Puro (sinusoide)', 'Tiszta (szinusz)'],
+    'fq.warm': ['Warm (6 harmonics)', 'Caldo (6 armonici)', 'Meleg (6 felhang)'],
+    'fq.bright': ['Bright (10 harmonics)', 'Brillante (10 armonici)', 'Fényes (10 felhang)'],
+    'fq.listen': ['Listen', 'Ascolta', 'Meghallgatás'],
+    'fq.stop': ['Stop', 'Ferma', 'Leállítás'],
+    'fq.sweep': ['Sweep 1:1 → 2:1', 'Scorri 1:1 → 2:1', 'Végigjátszás 1:1 → 2:1'],
+    'fq.sweepStop': ['Stop sweep', 'Ferma lo scorrimento', 'Végigjátszás leállítása'],
+    'fq.hint': ['Space plays or stops. Near a simple ratio the curve and slider snap to it.', 'Spazio suona o ferma. Vicino a un rapporto semplice la curva e il cursore si agganciano.', 'A szóköz elindítja vagy leállítja. Egyszerű arány közelében a görbe és a csúszka odaugrik.'],
+    'fq.none': ['none', 'nessuno', 'nincs'],
+    'fq.noneSub': ['harmonics line up exactly', 'gli armonici coincidono', 'a felhangok pontosan egybeesnek'],
+    'fq.beatSub': [(i, j) => `×${i} low · ×${j} high`, (i, j) => `×${i} grave · ×${j} acuta`, (i, j) => `×${i} mély · ×${j} magas`],
+    'fq.fastSub': ['too fast to count: heard as roughness', 'troppo veloci da contare: si sentono come asprezza', 'túl gyors a számoláshoz: érdességnek halljuk'],
+    'lv.smooth': ['smooth', 'dolce', 'sima'],
+    'lv.mild': ['slightly rough', 'un po’ aspro', 'enyhén érdes'],
+    'lv.rough': ['rough', 'aspro', 'érdes'],
+    'lv.harsh': ['harsh', 'duro', 'kemény'],
+    'fq.vsPiano': [c => c === 0 ? 'the same as the piano' : `${Math.abs(c)}¢ ${c > 0 ? 'wider' : 'narrower'} than the piano`, c => c === 0 ? 'uguale al pianoforte' : `${Math.abs(c)}¢ più ${c > 0 ? 'largo' : 'stretto'} del pianoforte`, c => c === 0 ? 'ugyanaz, mint zongorán' : `${Math.abs(c)}¢-tel ${c > 0 ? 'tágabb' : 'szűkebb'}, mint zongorán`],
+    'fq.lad.h': ['Harmonics ladder', 'Scala degli armonici', 'Felhanglétra'],
+    'fq.lad.sub': ['Each tone is a stack of harmonics at 1×, 2×, 3× its frequency. Green lines join harmonics that match; red dashes join ones close enough to rub.', 'Ogni suono è una pila di armonici a 1×, 2×, 3× la sua frequenza. Le linee verdi uniscono armonici che coincidono; i tratti rossi quelli abbastanza vicini da scontrarsi.', 'Minden hang felhangok halmaza: frekvenciájának 1-, 2-, 3-szorosán. A zöld vonalak az egyező felhangokat kötik össze, a piros szaggatottak azokat, amelyek elég közel vannak a súrlódáshoz.'],
+    'fq.lad.lo': ['low note', 'nota grave', 'mély hang'],
+    'fq.lad.hi': ['high note', 'nota acuta', 'magas hang'],
+    'fq.lad.count': [(ok, bad) => `${ok} matching, ${bad} rubbing.`, (ok, bad) => `${ok} coincidono, ${bad} si scontrano.`, (ok, bad) => `${ok} egyezik, ${bad} súrlódik.`],
+    'fq.lad.pure': ['Pure tones have one harmonic each, so nothing can line up: only the two tones themselves rub, when they are close together. Pick Warm or Bright to see the dips appear.', 'I suoni puri hanno un solo armonico, quindi nulla può coincidere: si scontrano solo i due suoni stessi, quando sono vicini. Scegli Caldo o Brillante per veder comparire le valli.', 'A tiszta hangoknak egyetlen felhangjuk van, így semmi sem eshet egybe: csak a két hang súrlódik, ha közel vannak egymáshoz. Válaszd a Meleg vagy a Fényes beállítást, és megjelennek a völgyek.'],
+    'fq.tab.h': ['Intervals, smooth to rough', 'Intervalli, dal dolce all’aspro', 'Hangközök a simától az érdesig'],
+    'fq.tab.sub': ['Roughness of each just interval at this root and with these harmonics. Tap one to hear it. Low down, thirds rank rougher than the textbooks say, because their lowest harmonics are close enough to rub; raise the root and watch them climb the list.', 'L’asprezza di ogni intervallo naturale con questa base e questi armonici. Toccane uno per ascoltarlo. In basso le terze risultano più aspre di quanto dicano i manuali, perché i loro armonici più gravi sono abbastanza vicini da scontrarsi; alza la base e guardale risalire la lista.', 'Minden tiszta arányú hangköz érdessége ennél az alaphangnál és ezekkel a felhangokkal. Koppints rá a meghallgatáshoz. Mélyen a tercek érdesebbek, mint a tankönyvek mondják, mert legmélyebb felhangjaik elég közel vannak a súrlódáshoz; emeld az alaphangot, és nézd, ahogy feljebb kerülnek a listán.'],
+    'fq.why.h': ['Why it works', 'Perché funziona', 'Miért működik'],
+    'fq.why.1': ['Two notes sound smooth when their frequencies form a simple ratio. In a fifth, 3:2, the 2nd harmonic of the high note lands on the 3rd harmonic of the low one, so the combined wave repeats quickly and nothing beats.', 'Due note suonano dolci quando le frequenze formano un rapporto semplice. Nella quinta, 3:2, il 2° armonico della nota acuta cade sul 3° di quella grave, così l’onda combinata si ripete presto e nulla batte.', 'Két hang akkor szól simán, ha frekvenciáik egyszerű arányt alkotnak. A kvintben (3:2) a magas hang 2. felhangja a mély hang 3. felhangjára esik, így az összegzett hullám hamar ismétlődik, és semmi sem lebeg.'],
+    'fq.why.2': ['When two harmonics are close but not equal they beat: the sound swells and fades as many times a second as they differ in hertz. A few beats a second is a wobble; 20 to 40 a second turns into roughness. Plomp and Levelt measured this in 1965, and the curve adds it up over every pair of harmonics.', 'Quando due armonici sono vicini ma non uguali, battono: il suono cresce e cala tante volte al secondo quanti hertz li separano. Pochi battimenti al secondo sono un’oscillazione; da 20 a 40 al secondo diventano asprezza. Plomp e Levelt lo misurarono nel 1965, e la curva lo somma su ogni coppia di armonici.', 'Ha két felhang közel van, de nem egyezik, lebegnek: a hang annyiszor erősödik és halkul másodpercenként, ahány hertz köztük a különbség. Néhány lebegés másodpercenként hullámzás; 20–40 már érdességnek hangzik. Plomp és Levelt 1965-ben mérte ezt, a görbe pedig minden felhangpárra összegzi.'],
+    'fq.why.3': ['The simpler the ratio, the more harmonics match and the deeper the dip: octave and fifth first, then the fourth, thirds and sixths. Seconds and sevenths sit on the slopes, and that tension is what makes them want to resolve.', 'Più semplice è il rapporto, più armonici coincidono e più profonda è la valle: prima ottava e quinta, poi quarta, terze e seste. Seconde e settime stanno sui pendii, e quella tensione è ciò che le spinge a risolvere.', 'Minél egyszerűbb az arány, annál több felhang egyezik, és annál mélyebb a völgy: először az oktáv és a kvint, aztán a kvart, a tercek és a szextek. A szekundok és a szeptimek a lejtőkön ülnek, és ez a feszültség vágyik a feloldásra.'],
+    'fq.why.4': ['Move the root down: the same interval gets rougher, because low harmonics crowd together. That is why thirds sound muddy low on the piano. A piano is tuned in equal steps, not simple ratios: its fifths are 2¢ narrower than a perfect 3:2 and its major thirds 14¢ wider than 5:4. Listen for the slow beating.', 'Abbassa la base: lo stesso intervallo diventa più aspro, perché gli armonici gravi si affollano. Per questo le terze nel registro grave del pianoforte suonano impastate. Il pianoforte è accordato a passi uguali, non a rapporti semplici: le sue quinte sono 2¢ più strette di un 3:2 perfetto e le terze maggiori 14¢ più larghe di 5:4. Ascolta il lento battimento.', 'Vidd lejjebb az alaphangot: ugyanaz a hangköz érdesebb lesz, mert a mély felhangok összezsúfolódnak. Ezért szólnak a tercek a zongora mély regiszterében zavarosan. A zongora egyenlő lépésekre van hangolva, nem egyszerű arányokra: kvintjei 2¢-tel szűkebbek a tiszta 3:2-nél, nagy tercei 14¢-tel tágabbak az 5:4-nél. Figyeld a lassú lebegést.'],
   };
   const idx = () => LANGS.indexOf(lang);
   function t(key, ...args) {
@@ -940,7 +1094,7 @@ const I18N = (() => {
 
   // ---------- computer keyboard shortcuts ----------
   document.addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || document.body.dataset.view === 'scales') return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || (document.body.dataset.view || 'chords') !== 'chords') return;
     const t = e.target;
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
     const k = e.key.toLowerCase();
@@ -1578,20 +1732,368 @@ const I18N = (() => {
 
   // ---------- pages ----------
   function route() {
-    const v = location.hash === '#scales' ? 'scales' : 'chords';
+    const v = location.hash === '#scales' ? 'scales' : location.hash === '#frequency' ? 'frequency' : 'chords';
     document.body.dataset.view = v;
     $('chordsView').hidden = v !== 'chords';
     $('scalesView').hidden = v !== 'scales';
+    $('freqView').hidden = v !== 'frequency';
     $('navChords').setAttribute('aria-current', v === 'chords' ? 'page' : 'false');
     $('navScales').setAttribute('aria-current', v === 'scales' ? 'page' : 'false');
-    $('tagline').textContent = T(v === 'chords' ? 'tag.chords' : 'tag.scales');
+    $('navFreq').setAttribute('aria-current', v === 'frequency' ? 'page' : 'false');
+    $('tagline').textContent = T({ chords: 'tag.chords', scales: 'tag.scales', frequency: 'tag.freq' }[v]);
     if (v !== 'scales') stopPlay();
+    dispatchEvent(new CustomEvent('chordroom:view', { detail: v }));
   }
   addEventListener('hashchange', route);
   I18N.on(() => { render(); msgHint(); if (pr) showPr(); route(); });
   render();
   msgHint();
   route();
+}
+</script>
+
+<script>
+// Frequency page: sweep two tones, hear them together and see where they land on the Plomp–Levelt roughness curve.
+{
+  const $ = id => document.getElementById(id);
+  const T = I18N.t;
+  const NS = 'http://www.w3.org/2000/svg';
+  const PCN = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  const LO = 1, HI = 2.05;
+  // Just intervals in semitone order: [numerator, denominator, English, Italian, Hungarian]
+  const INT = [
+    [1, 1, 'unison', 'unisono', 'prím'],
+    [16, 15, 'minor second', 'seconda minore', 'kis szekund'],
+    [9, 8, 'major second', 'seconda maggiore', 'nagy szekund'],
+    [6, 5, 'minor third', 'terza minore', 'kis terc'],
+    [5, 4, 'major third', 'terza maggiore', 'nagy terc'],
+    [4, 3, 'perfect fourth', 'quarta giusta', 'tiszta kvart'],
+    [45, 32, 'tritone', 'tritono', 'tritónusz'],
+    [3, 2, 'perfect fifth', 'quinta giusta', 'tiszta kvint'],
+    [8, 5, 'minor sixth', 'sesta minore', 'kis szext'],
+    [5, 3, 'major sixth', 'sesta maggiore', 'nagy szext'],
+    [9, 5, 'minor seventh', 'settima minore', 'kis szeptim'],
+    [15, 8, 'major seventh', 'settima maggiore', 'nagy szeptim'],
+    [2, 1, 'octave', 'ottava', 'oktáv'],
+  ].map(([a, b, ...n]) => ({ a, b, r: a / b, label: `${a}:${b}`, n }));
+  const MAIN = new Set(['1:1', '6:5', '5:4', '4:3', '3:2', '5:3', '2:1']);
+  const intName = i => INT[i].n[I18N.LANGS.indexOf(I18N.lang)] ?? INT[i].n[0];
+  // Each timbre is the loudness of harmonics 1, 2, 3, …
+  const TIMBRES = {
+    pure: [1],
+    warm: Array.from({ length: 6 }, (_, k) => 1 / (k + 1)),
+    bright: Array.from({ length: 10 }, (_, k) => Math.pow(0.88, k)),
+  };
+  const cents = r => 1200 * Math.log2(r);
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  const st = { root: 60, ratio: 4 / 3, timbre: 'warm' };
+  try {
+    const s = JSON.parse(localStorage.getItem('chordroom-freq') || 'null');
+    if (s) {
+      if (Number.isInteger(s.root) && s.root >= 33 && s.root <= 81) st.root = s.root;
+      if (typeof s.ratio === 'number' && s.ratio >= LO && s.ratio <= HI) st.ratio = s.ratio;
+      if (TIMBRES[s.timbre]) st.timbre = s.timbre;
+    }
+  } catch (e) {}
+  const save = () => { try { localStorage.setItem('chordroom-freq', JSON.stringify(st)); } catch (e) {} };
+  const f1 = () => hz(st.root), f2 = () => hz(st.root) * st.ratio;
+
+  // ---------- roughness (Sethares' fit of Plomp and Levelt) ----------
+  function pairRough(fa, fb, a) {
+    const s = 0.24 / (0.0207 * Math.min(fa, fb) + 18.96), x = s * Math.abs(fb - fa);
+    return a * (Math.exp(-3.51 * x) - Math.exp(-5.75 * x));
+  }
+  function rough(r, base = f1(), amps = TIMBRES[st.timbre]) {
+    let sum = 0;
+    for (let i = 0; i < amps.length; i++) for (let j = 0; j < amps.length; j++)
+      sum += pairRough((i + 1) * base, (j + 1) * base * r, Math.min(amps[i], amps[j]));
+    return sum;
+  }
+  let curve = [], peak = 1;
+  function computeCurve() {
+    const N = 420; curve = [];
+    for (let k = 0; k <= N; k++) { const r = LO + (HI - LO) * k / N; curve.push([r, rough(r)]); }
+    peak = Math.max(...curve.map(p => p[1])) || 1;
+  }
+  const pct = r => Math.round(100 * rough(r) / peak);
+  const level = p => p < 15 ? 'smooth' : p < 35 ? 'mild' : p < 65 ? 'rough' : 'harsh';
+  const LV_COL = { smooth: 'var(--t)', mild: 'var(--s)', rough: 'var(--d)', harsh: 'var(--d)' };
+
+  // The just interval within tol cents of r, if any
+  function nearInt(r, tol) {
+    let best = -1, bd = tol;
+    INT.forEach((x, i) => { const d = Math.abs(cents(r / x.r)); if (d <= bd) { bd = d; best = i; } });
+    return best;
+  }
+  function noteOf(f) {
+    const m = 69 + 12 * Math.log2(f / 440), n = Math.round(m);
+    return { name: I18N.ne(PCN[((n % 12) + 12) % 12]) + (Math.floor(n / 12) - 1), c: Math.round((m - n) * 100) };
+  }
+  const withCents = o => o.c ? `${o.name} ${o.c > 0 ? '+' : '−'}${Math.abs(o.c)}¢` : o.name;
+
+  // ---------- drawing ----------
+  const el = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const svgC = $('fqCurve'), svgW = $('fqWave'), svgL = $('fqLadder');
+  let geo = null;
+  function drawCurve() {
+    const W = svgC.clientWidth, H = svgC.clientHeight;
+    if (!W) return;
+    const wide = W >= 620;
+    const pad = { l: 6, r: 6, t: 34, b: 18 };
+    const x = r => pad.l + (r - LO) / (HI - LO) * (W - pad.l - pad.r);
+    const y = v => pad.t + (1 - v / peak) * (H - pad.t - pad.b);
+    geo = { W, H, pad, x, y };
+    svgC.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svgC.textContent = '';
+    // Each label takes the top row unless it would touch the one before it there
+    const last = [-1e9, -1e9];
+    INT.forEach(it => {
+      if (!MAIN.has(it.label) && !wide) return;
+      const X = x(it.r), LX = Math.min(Math.max(X, 14), W - 14), half = it.label.length * 3.3 + 4;
+      const row = LX - half >= last[0] ? 0 : 1;
+      last[row] = LX + half;
+      svgC.append(el('line', { class: 'fq-cons', x1: X, x2: X, y1: pad.t - 4, y2: H - pad.b }));
+      svgC.append(el('text', { class: 'fq-cl', x: LX, y: row ? 26 : 12 }, it.label));
+    });
+    const pts = curve.map(([r, v]) => `${x(r).toFixed(1)},${y(v).toFixed(1)}`);
+    svgC.append(el('path', { class: 'fq-area', d: `M${x(LO)},${H - pad.b} L${pts.join(' L')} L${x(HI)},${H - pad.b} Z` }));
+    svgC.append(el('line', { class: 'fq-base', x1: pad.l, x2: W - pad.r, y1: H - pad.b, y2: H - pad.b }));
+    svgC.append(el('path', { class: 'fq-line', d: `M${pts.join(' L')}` }));
+    svgC.append(el('text', { class: 'fq-ax', x: W - pad.r, y: pad.t + 10, 'text-anchor': 'end' }, '↑ ' + T('fq.rough')));
+    svgC.append(el('text', { class: 'fq-ax', x: W - pad.r, y: H - 4, 'text-anchor': 'end' }, T('fq.smooth')));
+    svgC.append(el('g', { id: 'fqMark' }));
+    drawMark();
+  }
+  function drawMark() {
+    const g = $('fqMark'); if (!g || !geo) return;
+    const { x, y, H, W, pad } = geo;
+    const X = x(st.ratio), Y = y(rough(st.ratio));
+    g.textContent = '';
+    g.append(el('line', { class: 'fq-mk', x1: X, x2: X, y1: pad.t - 4, y2: H - pad.b }));
+    g.append(el('circle', { class: 'fq-dot', cx: X, cy: Y, r: 7 }));
+    const right = X < W - 70;
+    g.append(el('text', { class: 'fq-tip', x: X + (right ? 12 : -12), y: Math.max(Y - 10, pad.t + 12), 'text-anchor': right ? 'start' : 'end' }, st.ratio.toFixed(3)));
+  }
+  function drawWave() {
+    const W = svgW.clientWidth, H = svgW.clientHeight;
+    if (!W) return;
+    svgW.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const amps = TIMBRES[st.timbre], a = f1(), b = f2(), span = 12 / a, N = Math.min(900, Math.round(W * 1.5));
+    const v = [];
+    for (let k = 0; k <= N; k++) {
+      const t = span * k / N; let s = 0;
+      amps.forEach((m, i) => { s += m * (Math.sin(2 * Math.PI * (i + 1) * a * t) + Math.sin(2 * Math.PI * (i + 1) * b * t)); });
+      v.push(s);
+    }
+    const mx = Math.max(...v.map(Math.abs)) || 1;
+    const d = v.map((s, k) => `${(k / N * W).toFixed(1)},${(H / 2 - s / mx * (H / 2 - 4)).toFixed(1)}`);
+    svgW.textContent = '';
+    svgW.append(el('path', { class: 'fq-wl', d: 'M' + d.join(' L') }));
+  }
+  function drawLadder() {
+    const W = svgL.clientWidth, H = svgL.clientHeight;
+    if (!W) return;
+    svgL.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svgL.textContent = '';
+    const amps = TIMBRES[st.timbre].slice(0, 8), n = amps.length, a = f1(), b = f2();
+    const top = 40, bot = H - 14, lo = Math.log2(a * 0.95), hi = Math.log2(n * b * 1.03);
+    const y = f => bot - (Math.log2(f) - lo) / (hi - lo) * (bot - top);
+    const xl = W * 0.3, xr = W * 0.7, len = Math.min(56, W * 0.14);
+    svgL.append(el('text', { class: 'lad-h', x: xl - len / 2, y: 14 }, T('fq.lad.lo')));
+    svgL.append(el('text', { class: 'lad-h', x: xr + len / 2, y: 14 }, T('fq.lad.hi')));
+    svgL.append(el('text', { class: 'lad-t', x: xl - len / 2, y: 28, 'text-anchor': 'middle' }, `${a.toFixed(1)} Hz`));
+    svgL.append(el('text', { class: 'lad-t', x: xr + len / 2, y: 28, 'text-anchor': 'middle' }, `${b.toFixed(1)} Hz`));
+    let ok = 0, bad = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const fa = (i + 1) * a, fb = (j + 1) * b;
+      if (Math.abs(cents(fb / fa)) < 8) { ok++; svgL.append(el('line', { class: 'lad-ok', x1: xl, x2: xr, y1: y(fa), y2: y(fb) })); }
+      else if (pairRough(fa, fb, Math.min(amps[i], amps[j])) > 0.03) { bad++; svgL.append(el('line', { class: 'lad-bad', x1: xl, x2: xr, y1: y(fa), y2: y(fb) })); }
+    }
+    amps.forEach((m, i) => {
+      const op = (0.35 + 0.65 * m).toFixed(2);
+      const ya = y((i + 1) * a), yb = y((i + 1) * b);
+      svgL.append(el('line', { class: 'lad-lo', x1: xl - len, x2: xl, y1: ya, y2: ya, opacity: op }));
+      svgL.append(el('text', { class: 'lad-t', x: xl - len - 6, y: ya + 4, 'text-anchor': 'end' }, `×${i + 1}`));
+      svgL.append(el('line', { class: 'lad-hi', x1: xr, x2: xr + len, y1: yb, y2: yb, opacity: op }));
+      svgL.append(el('text', { class: 'lad-t', x: xr + len + 6, y: yb + 4 }, `×${i + 1}`));
+    });
+    $('fqLadderNote').textContent = n === 1 ? T('fq.lad.pure') : T('fq.lad.count', ok, bad);
+  }
+
+  // ---------- readouts ----------
+  function stats() {
+    const a = f1(), b = f2(), amps = TIMBRES[st.timbre];
+    const na = noteOf(a), nb = noteOf(b);
+    let bd = Infinity, bi = 1, bj = 1;
+    for (let i = 1; i <= amps.length; i++) for (let j = 1; j <= amps.length; j++) {
+      const d = Math.abs(i * a - j * b); if (d < bd) { bd = d; bi = i; bj = j; }
+    }
+    const p = pct(st.ratio), semis = Math.round(cents(st.ratio) / 100), dc = Math.round(cents(st.ratio) - semis * 100);
+    const beat = bd < 0.05 ? [T('fq.none'), T('fq.noneSub')] : [`${bd < 10 ? bd.toFixed(1) : Math.round(bd)} Hz`, bd > 30 ? T('fq.fastSub') : T('fq.beatSub', bi, bj)];
+    const rows = [
+      [T('fq.freqs'), `${a.toFixed(1)} + ${b.toFixed(1)} Hz`, `${withCents(na)} + ${withCents(nb)}`],
+      [T('fq.beat'), ...beat],
+      [T('fq.roughness'), `${p}%`, T('lv.' + level(p))],
+      [T('fq.piano'), intName(Math.min(semis, 12)), T('fq.vsPiano', dc)],
+    ];
+    const dl = $('fqStats'); dl.textContent = '';
+    rows.forEach(([k, v, s]) => {
+      const d = document.createElement('div');
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = v;
+      const sm = document.createElement('small'); sm.textContent = s; dd.append(sm);
+      d.append(dt, dd); dl.append(d);
+    });
+    const ji = nearInt(st.ratio, 1);
+    $('fqBadge').textContent = `${ji >= 0 ? INT[ji].label : st.ratio.toFixed(3)} · ${na.name} + ${nb.name}`;
+    $('fqRootOut').textContent = `${a.toFixed(1)} Hz · ${na.name}`;
+    $('fqRatioOut').textContent = st.ratio.toFixed(3);
+    $('fqPreset').value = ji >= 0 ? String(ji) : 'custom';
+    document.querySelectorAll('[data-fqi]').forEach(b => b.setAttribute('aria-current', String(+b.dataset.fqi === ji)));
+  }
+  function table() {
+    const box = $('fqInts'); box.textContent = '';
+    INT.map((it, i) => ({ i, p: pct(it.r) })).sort((x, y) => x.p - y.p || x.i - y.i).forEach(({ i, p }) => {
+      const b = document.createElement('button');
+      b.className = 'fq-int'; b.dataset.fqi = i;
+      b.innerHTML = '<span class="r"></span><span class="n"></span><span class="bar"><i></i></span><span class="v"></span>';
+      b.querySelector('.r').textContent = INT[i].label;
+      b.querySelector('.n').textContent = intName(i);
+      const bar = b.querySelector('.bar i'); bar.style.width = Math.max(p, 2) + '%'; bar.style.background = LV_COL[level(p)];
+      b.querySelector('.v').textContent = p + '%';
+      box.append(b);
+    });
+  }
+  function fillSelects() {
+    const ps = $('fqPreset'); ps.textContent = '';
+    ps.append(new Option(T('fq.custom'), 'custom'));
+    INT.forEach((it, i) => ps.append(new Option(`${it.label} · ${intName(i)}`, String(i))));
+    const ts = $('fqTimbre'); ts.textContent = '';
+    Object.keys(TIMBRES).forEach(k => ts.append(new Option(T('fq.' + k), k)));
+    ts.value = st.timbre;
+  }
+
+  // ---------- sound ----------
+  let snd = null;
+  function waveFor(c) {
+    const amps = TIMBRES[st.timbre], re = new Float32Array(amps.length + 1), im = new Float32Array(amps.length + 1);
+    amps.forEach((m, k) => { im[k + 1] = m; });
+    return c.createPeriodicWave(re, im);
+  }
+  function startSound() {
+    const c = window.CR && window.CR.audio(); if (!c || snd) return;
+    const g = c.createGain(); g.gain.value = 0; g.connect(c.destination);
+    const w = waveFor(c);
+    const os = [f1(), f2()].map(f => {
+      const o = c.createOscillator(), og = c.createGain();
+      o.setPeriodicWave(w); o.frequency.value = f; og.gain.value = 0.5;
+      o.connect(og).connect(g); o.start(); return o;
+    });
+    g.gain.setTargetAtTime(0.16, c.currentTime, 0.03);
+    snd = { c, g, os };
+    listenBtn();
+  }
+  function stopSound() {
+    endSweep();
+    if (!snd) return;
+    const { c, g, os } = snd; snd = null;
+    g.gain.cancelScheduledValues(c.currentTime);
+    g.gain.setTargetAtTime(0, c.currentTime, 0.03);
+    os.forEach(o => o.stop(c.currentTime + 0.3));
+    setTimeout(() => g.disconnect(), 500);
+    listenBtn();
+  }
+  function retune() {
+    if (!snd) return;
+    const t = snd.c.currentTime;
+    snd.os[0].frequency.setTargetAtTime(f1(), t, 0.012);
+    snd.os[1].frequency.setTargetAtTime(f2(), t, 0.012);
+  }
+  function listenBtn() {
+    $('fqListenT').textContent = T(snd ? 'fq.stop' : 'fq.listen');
+    $('fqListenIc').setAttribute('d', snd ? 'M1.5 1.5 H8.5 V8.5 H1.5 Z' : 'M1 0.5 L9.5 5 L1 9.5 Z');
+    $('fqSweep').textContent = T(sweep ? 'fq.sweepStop' : 'fq.sweep');
+    $('fqSweep').setAttribute('aria-pressed', String(!!sweep));
+  }
+
+  // ---------- changes ----------
+  function update() { stats(); drawMark(); drawWave(); drawLadder(); retune(); }
+  function setRatio(r, snap) {
+    r = Math.min(HI, Math.max(LO, r));
+    if (snap) { const i = nearInt(r, 6); if (i >= 0) r = INT[i].r; }
+    st.ratio = r; $('fqRatio').value = r; save(); update();
+  }
+  function full() { computeCurve(); drawCurve(); table(); update(); }
+
+  let sweep = null;
+  function startSweep() {
+    endSweep();
+    const started = !snd;
+    startSound();
+    const t0 = performance.now();
+    const step = now => {
+      const p = (now - t0) / 16000;
+      if (p >= 1) { setRatio(2); const s = sweep; endSweep(); if (s.started) stopSound(); return; }
+      setRatio(Math.pow(2, p));
+      sweep.raf = requestAnimationFrame(step);
+    };
+    sweep = { started, raf: requestAnimationFrame(step) };
+    listenBtn();
+  }
+  function endSweep() { if (!sweep) return; cancelAnimationFrame(sweep.raf); sweep = null; listenBtn(); }
+
+  let dragging = false;
+  const fromX = e => {
+    if (!geo) return;
+    const rc = svgC.getBoundingClientRect(), { pad, W } = geo;
+    setRatio(LO + (e.clientX - rc.left - pad.l) / (W - pad.l - pad.r) * (HI - LO), true);
+  };
+  svgC.addEventListener('pointerdown', e => { dragging = true; endSweep(); svgC.setPointerCapture(e.pointerId); fromX(e); });
+  svgC.addEventListener('pointermove', e => { if (dragging) fromX(e); });
+  ['pointerup', 'pointercancel'].forEach(t => svgC.addEventListener(t, () => { dragging = false; }));
+
+  $('fqRoot').addEventListener('input', e => { st.root = +e.target.value; save(); full(); });
+  $('fqRatio').addEventListener('input', e => { endSweep(); setRatio(+e.target.value, true); });
+  $('fqPreset').addEventListener('change', e => { if (e.target.value !== 'custom') { endSweep(); setRatio(INT[+e.target.value].r); } });
+  $('fqTimbre').addEventListener('change', e => {
+    st.timbre = e.target.value; save();
+    if (snd) { const w = waveFor(snd.c); snd.os.forEach(o => o.setPeriodicWave(w)); }
+    full();
+  });
+  $('fqListen').addEventListener('click', () => snd ? stopSound() : startSound());
+  $('fqSweep').addEventListener('click', () => sweep ? endSweep() : startSweep());
+  $('fqInts').addEventListener('click', e => {
+    const b = e.target.closest('[data-fqi]'); if (!b) return;
+    endSweep(); setRatio(INT[+b.dataset.fqi].r); startSound();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (document.body.dataset.view !== 'frequency' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && ((t.tagName === 'INPUT' && t.type !== 'range') || /^(TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+      snd ? stopSound() : startSound();
+    } else if (e.key === 'Escape') stopSound();
+  });
+  addEventListener('chordroom:view', e => { if (e.detail !== 'frequency') stopSound(); });
+
+  new ResizeObserver(() => { drawCurve(); drawWave(); drawLadder(); }).observe($('fqFig'));
+  new ResizeObserver(() => drawLadder()).observe(svgL.parentNode);
+  I18N.on(() => { fillSelects(); drawCurve(); table(); stats(); drawLadder(); listenBtn(); });
+
+  $('fqRoot').value = st.root;
+  $('fqRatio').value = st.ratio;
+  fillSelects();
+  listenBtn();
+  full();
 }
 </script>
 
