@@ -286,6 +286,31 @@ kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-hei
 .fq-int .bar i { display: block; height: 100%; border-radius: 4px; }
 .fq-why p { margin: 0 0 10px; color: var(--muted); }
 .fq-why p:last-child { margin-bottom: 0; }
+#freqView .stand { position: static; }
+.tun-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+#fqTunKb { display: block; width: 100%; height: auto; max-height: 190px; touch-action: manipulation; }
+.tk { cursor: pointer; stroke: var(--key-line); stroke-width: 1; }
+.tk.w { fill: var(--ivory); }
+.tk.b { fill: var(--ebony); }
+.tk.root { fill: var(--root); }
+.tk.on { fill: var(--accent); }
+.tk:hover { filter: brightness(0.93); }
+.tkl { font-family: var(--font-mono); font-weight: 700; text-anchor: middle; pointer-events: none; }
+.tkl.n { font-size: 12px; fill: #2a2d33; }
+.tkl.c { font-size: 10px; fill: #6b7080; }
+.tkl.cb { font-size: 9px; fill: #c9ccd4; }
+.tkl.far { fill: var(--d); }
+.tkl.on { fill: var(--accent-ink); }
+#fqTunMsg { min-height: 1.5em; }
+.fq-tuns { display: grid; gap: 2px; margin-top: 12px; }
+.fq-tun { display: grid; grid-template-columns: minmax(0, 1fr) 48px 84px 64px; gap: 8px; align-items: center; text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+.fq-tun.hd { cursor: default; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-block: 2px; }
+button.fq-tun:hover { border-color: var(--line); background: var(--surface-2); }
+.fq-tun.on { border-color: var(--accent); background: var(--accent-soft); }
+.fq-tun .m { font-family: var(--font-mono); font-size: 12px; text-align: right; }
+.fq-tun .far { color: var(--d); font-weight: 700; }
+.fq-tun.sep { margin-top: 8px; }
+@media (max-width: 480px) { .fq-tun { grid-template-columns: minmax(0, 1fr) 76px 58px; } .fq-tun .rt { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .key { transition: none; } }
 </style>
@@ -500,6 +525,20 @@ kbd { font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-hei
         <button class="ghost" id="fqSweep" aria-pressed="false"></button>
       </div>
       <p class="hint" data-t="fq.hint"></p>
+    </section>
+    <section class="panel">
+      <h2 data-t="fq.tun.h">Just or piano?</h2>
+      <p class="sub" data-t="fq.tun.sub"></p>
+      <div class="tun-head">
+        <div class="seg small" id="fqTunMode">
+          <button data-tmode="just" data-t="fq.tun.just">Just</button>
+          <button data-tmode="piano" data-t="fq.tun.piano">Piano</button>
+          <button data-tmode="ab" data-t="fq.tun.ab">Compare</button>
+        </div>
+      </div>
+      <div class="kb-scroll"><svg id="fqTunKb" role="group" data-ta="fq.tun.h" aria-label="Just or piano?"></svg></div>
+      <p class="hint" id="fqTunMsg" aria-live="polite"></p>
+      <div class="fq-tuns" id="fqTuns"></div>
     </section>
   </div>
 
@@ -746,6 +785,22 @@ const I18N = (() => {
     'fq.lad.pure': ['Pure tones have one harmonic each, so nothing can line up: only the two tones themselves rub, when they are close together. Pick Warm or Bright to see the dips appear.', 'I suoni puri hanno un solo armonico, quindi nulla può coincidere: si scontrano solo i due suoni stessi, quando sono vicini. Scegli Caldo o Brillante per veder comparire le valli.', 'A tiszta hangoknak egyetlen felhangjuk van, így semmi sem eshet egybe: csak a két hang súrlódik, ha közel vannak egymáshoz. Válaszd a Meleg vagy a Fényes beállítást, és megjelennek a völgyek.'],
     'fq.tab.h': ['Intervals, smooth to rough', 'Intervalli, dal dolce all’aspro', 'Hangközök a simától az érdesig'],
     'fq.tab.sub': ['Roughness of each just interval at this root and with these harmonics. Tap one to hear it. Low down, thirds rank rougher than the textbooks say, because their lowest harmonics are close enough to rub; raise the root and watch them climb the list.', 'L’asprezza di ogni intervallo naturale con questa base e questi armonici. Toccane uno per ascoltarlo. In basso le terze risultano più aspre di quanto dicano i manuali, perché i loro armonici più gravi sono abbastanza vicini da scontrarsi; alza la base e guardale risalire la lista.', 'Minden tiszta arányú hangköz érdessége ennél az alaphangnál és ezekkel a felhangokkal. Koppints rá a meghallgatáshoz. Mélyen a tercek érdesebbek, mint a tankönyvek mondják, mert legmélyebb felhangjaik elég közel vannak a súrlódáshoz; emeld az alaphangot, és nézd, ahogy feljebb kerülnek a listán.'],
+    'fq.tun.h': ['Just or piano?', 'Naturale o pianoforte?', 'Tiszta vagy zongora?'],
+    'fq.tun.sub': ['Just tuning uses simple ratios, the way harmonics line up in nature. A piano splits the octave into 12 equal steps instead, so it plays in every key, but no interval except the octave is exactly simple. Tap a key or a row to hear it with the root.', 'L’accordatura naturale usa rapporti semplici, come si allineano gli armonici in natura. Il pianoforte invece divide l’ottava in 12 passi uguali: così suona in ogni tonalità, ma nessun intervallo tranne l’ottava è davvero semplice. Tocca un tasto o una riga per sentirlo con la base.', 'A tiszta hangolás egyszerű arányokat használ, ahogy a felhangok a természetben egybeesnek. A zongora viszont 12 egyenlő lépésre osztja az oktávot: így minden hangnemben játszható, de az oktávon kívül egyetlen hangköze sem pontosan egyszerű. Koppints egy billentyűre vagy sorra, és meghallod az alaphanggal együtt.'],
+    'fq.tun.just': ['Just', 'Naturale', 'Tiszta'],
+    'fq.tun.piano': ['Piano', 'Pianoforte', 'Zongora'],
+    'fq.tun.ab': ['Compare', 'Confronta', 'Összevetés'],
+    'fq.tun.justL': ['just tuning', 'accordatura naturale', 'tiszta hangolás'],
+    'fq.tun.pianoL': ['piano tuning', 'accordatura del pianoforte', 'zongorahangolás'],
+    'fq.tun.now': [(n, w) => `${n}: now playing ${w}.`, (n, w) => `${n}: ora suona l’${w}.`, (n, w) => `${n}: most szól a ${w}.`],
+    'fq.tun.hint': ['Compare plays just tuning first, then the piano. Pure tones hide the difference: with Warm or Bright harmonics you hear the piano’s thirds beat.', 'Confronta suona prima l’accordatura naturale, poi il pianoforte. I suoni puri nascondono la differenza: con armonici Caldo o Brillante senti battere le terze del pianoforte.', 'Az Összevetés előbb a tiszta hangolást, aztán a zongorát játssza. A tiszta szinusz elrejti a különbséget: Meleg vagy Fényes felhangokkal hallod a zongora terceinek lebegését.'],
+    'fq.tun.int': ['Interval', 'Intervallo', 'Hangköz'],
+    'fq.tun.ratio': ['Ratio', 'Rapporto', 'Arány'],
+    'fq.tun.diff': ['Piano vs just', 'Piano – naturale', 'Zongora – tiszta'],
+    'fq.tun.beat': ['Piano beats', 'Battimenti', 'Lebegés'],
+    'fq.ch.maj': ['major chord', 'accordo maggiore', 'dúrakkord'],
+    'fq.ch.min': ['minor chord', 'accordo minore', 'mollakkord'],
+    'fq.ch.dom': ['dominant seventh', 'settima di dominante', 'domináns szeptimakkord'],
     'fq.why.h': ['Why it works', 'Perché funziona', 'Miért működik'],
     'fq.why.1': ['Two notes sound smooth when their frequencies form a simple ratio. In a fifth, 3:2, the 2nd harmonic of the high note lands on the 3rd harmonic of the low one, so the combined wave repeats quickly and nothing beats.', 'Due note suonano dolci quando le frequenze formano un rapporto semplice. Nella quinta, 3:2, il 2° armonico della nota acuta cade sul 3° di quella grave, così l’onda combinata si ripete presto e nulla batte.', 'Két hang akkor szól simán, ha frekvenciáik egyszerű arányt alkotnak. A kvintben (3:2) a magas hang 2. felhangja a mély hang 3. felhangjára esik, így az összegzett hullám hamar ismétlődik, és semmi sem lebeg.'],
     'fq.why.2': ['When two harmonics are close but not equal they beat: the sound swells and fades as many times a second as they differ in hertz. A few beats a second is a wobble; 20 to 40 a second turns into roughness. Plomp and Levelt measured this in 1965, and the curve adds it up over every pair of harmonics.', 'Quando due armonici sono vicini ma non uguali, battono: il suono cresce e cala tante volte al secondo quanti hertz li separano. Pochi battimenti al secondo sono un’oscillazione; da 20 a 40 al secondo diventano asprezza. Plomp e Levelt lo misurarono nel 1965, e la curva lo somma su ogni coppia di armonici.', 'Ha két felhang közel van, de nem egyezik, lebegnek: a hang annyiszor erősödik és halkul másodpercenként, ahány hertz köztük a különbség. Néhány lebegés másodpercenként hullámzás; 20–40 már érdességnek hangzik. Plomp és Levelt 1965-ben mérte ezt, a görbe pedig minden felhangpárra összegzi.'],
@@ -1988,6 +2043,7 @@ const I18N = (() => {
   }
   function startSound() {
     const c = window.CR && window.CR.audio(); if (!c || snd) return;
+    stopTun();
     const g = c.createGain(); g.gain.value = 0; g.connect(c.destination);
     const w = waveFor(c);
     const os = [f1(), f2()].map(f => {
@@ -2029,7 +2085,117 @@ const I18N = (() => {
     if (snap) { const i = nearInt(r, 6); if (i >= 0) r = INT[i].r; }
     st.ratio = r; $('fqRatio').value = r; save(); update();
   }
-  function full() { computeCurve(); drawCurve(); table(); update(); }
+  function full() { computeCurve(); drawCurve(); table(); update(); tunRender(); }
+
+  // ---------- just or piano ----------
+  // Each choice: the just ratios above the root and the piano's semitones for the same notes
+  const ET = n => Math.pow(2, n / 12);
+  const TUN = INT.map((it, k) => ({ k, label: it.label, just: [1, it.r], semis: [0, k], name: () => intName(k) })).slice(1).concat([
+    { k: 'maj', label: '4:5:6', just: [1, 5 / 4, 3 / 2], semis: [0, 4, 7], name: () => T('fq.ch.maj') },
+    { k: 'min', label: '10:12:15', just: [1, 6 / 5, 3 / 2], semis: [0, 3, 7], name: () => T('fq.ch.min') },
+    { k: 'dom', label: '4:5:6:7', just: [1, 5 / 4, 3 / 2, 7 / 4], semis: [0, 4, 7, 10], name: () => T('fq.ch.dom') },
+  ]);
+  const tunOf = k => TUN.find(x => String(x.k) === String(k));
+  const diffs = x => x.just.slice(1).map((r, i) => Math.round(x.semis[i + 1] * 100 - cents(r)));
+  const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
+  // The slowest beating between harmonics of the piano's notes, the wobble you hear most
+  function pianoBeat(x) {
+    const amps = TIMBRES[st.timbre], fs = x.semis.map(n => f1() * ET(n));
+    let best = Infinity;
+    for (let p = 0; p < fs.length; p++) for (let q = p + 1; q < fs.length; q++)
+      for (let i = 1; i <= amps.length; i++) for (let j = 1; j <= amps.length; j++) {
+        const d = Math.abs(i * fs[p] - j * fs[q]); if (d > 0.05 && d < best) best = d;
+      }
+    return best;
+  }
+  let tmode = 'ab';
+  try { const m = localStorage.getItem('chordroom-tun'); if (['just', 'piano', 'ab'].includes(m)) tmode = m; } catch (e) {}
+  let tunOn = null, tunTimers = [], tunNodes = [];
+  function tunRender() {
+    document.querySelectorAll('[data-tmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tmode === tmode)));
+    // A keyboard of the octave above the root
+    const svg = $('fqTunKb'), ww = 40, wh = 150, bw = 26, bh = 92;
+    const keys = [];
+    let whites = 0;
+    for (let n = 0; n <= 12; n++) {
+      const m = st.root + n, black = [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+      if (black) keys.push({ n, m, black, x: whites * ww - bw / 2 });
+      else { keys.push({ n, m, black, x: whites * ww }); whites++; }
+    }
+    const off = keys[0].black ? bw / 2 : 0, W = whites * ww + off + (keys[12].black ? bw / 2 : 0) + 1;
+    svg.setAttribute('viewBox', `0 0 ${W} ${wh + 1}`);
+    svg.style.minWidth = Math.min(W, 420) + 'px';
+    svg.textContent = '';
+    const playing = tunOn !== null ? (tunOf(tunOn) || { semis: [] }).semis : [];
+    const draw = black => keys.filter(k => k.black === black).forEach(k => {
+      const on = playing.includes(k.n);
+      const r = el('rect', { class: `tk ${black ? 'b' : 'w'}${k.n === 0 ? ' root' : ''}${on ? ' on' : ''}`, x: k.x + off + 0.5, y: 0.5, width: black ? bw : ww, height: black ? bh : wh, rx: 3, 'data-tk': k.n });
+      const nm = I18N.ne(PCN[((k.m % 12) + 12) % 12]);
+      r.append(el('title', {}, k.n ? `${nm} · ${intName(k.n)}` : nm));
+      svg.append(r);
+      const cx = k.x + off + 0.5 + (black ? bw : ww) / 2, d = k.n ? Math.round(k.n * 100 - cents(INT[k.n].r)) : null;
+      const far = d !== null && Math.abs(d) >= 10 ? ' far' : '', lit = on ? ' on' : '';
+      if (black) { if (d !== null) svg.append(el('text', { class: `tkl cb${far}${lit}`, x: cx, y: bh - 8 }, signed(d))); }
+      else {
+        svg.append(el('text', { class: `tkl n${lit}`, x: cx, y: wh - 10 }, nm));
+        if (d !== null) svg.append(el('text', { class: `tkl c${far}${lit}`, x: cx, y: wh - 28 }, signed(d) + '¢'));
+      }
+    });
+    draw(false); draw(true);
+    // The list of intervals and chords
+    const box = $('fqTuns'); box.textContent = '';
+    const head = document.createElement('div'); head.className = 'fq-tun hd';
+    ['fq.tun.int', 'fq.tun.ratio', 'fq.tun.diff', 'fq.tun.beat'].forEach((k, i) => { const sp = document.createElement('span'); sp.textContent = T(k); if (i) sp.className = 'm' + (i === 1 ? ' rt' : ''); head.append(sp); });
+    box.append(head);
+    TUN.forEach(x => {
+      const b = document.createElement('button');
+      b.className = 'fq-tun' + (String(tunOn) === String(x.k) ? ' on' : '') + (x.k === 'maj' ? ' sep' : '');
+      b.dataset.tun = x.k;
+      const ds = diffs(x), bt = pianoBeat(x);
+      const cells = [x.name(), x.label, ds.every(d => d === 0) ? '0¢' : ds.map(signed).join(' ') + '¢', bt === Infinity || bt > 30 ? '—' : (bt < 10 ? bt.toFixed(1) : Math.round(bt)) + ' Hz'];
+      cells.forEach((v, i) => { const sp = document.createElement('span'); sp.textContent = v; if (i) sp.className = 'm' + (i === 1 ? ' rt' : '') + (i === 2 && ds.some(d => Math.abs(d) >= 10) ? ' far' : ''); b.append(sp); });
+      box.append(b);
+    });
+    if (tunOn === null) $('fqTunMsg').textContent = T('fq.tun.hint');
+  }
+  function stopTun() {
+    tunTimers.forEach(clearTimeout); tunTimers = [];
+    tunNodes.forEach(o => { try { o.stop(); } catch (e) {} }); tunNodes = [];
+    if (tunOn !== null) { tunOn = null; tunRender(); }
+  }
+  function sound(c, ratios, t, dur) {
+    const w = waveFor(c), g = c.createGain(), lvl = 0.09;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(lvl, t + 0.04);
+    g.gain.setValueAtTime(lvl, t + dur - 0.2);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    g.connect(c.destination);
+    ratios.forEach(r => {
+      const o = c.createOscillator(); o.setPeriodicWave(w); o.frequency.value = f1() * r;
+      o.connect(g); o.start(t); o.stop(t + dur + 0.05); tunNodes.push(o);
+    });
+  }
+  function playTun(k) {
+    const x = tunOf(k); if (!x) return;
+    stopSound(); stopTun();
+    const c = window.CR && window.CR.audio(); if (!c) return;
+    const dur = 2.4, gap = 0.35, t = c.currentTime + 0.05;
+    const parts = tmode === 'ab' ? [['just', 0], ['piano', dur + gap]] : [[tmode, 0]];
+    parts.forEach(([which, at]) => {
+      sound(c, which === 'just' ? x.just : x.semis.map(ET), t + at, dur);
+      tunTimers.push(setTimeout(() => { $('fqTunMsg').textContent = T('fq.tun.now', x.name(), T(which === 'just' ? 'fq.tun.justL' : 'fq.tun.pianoL')); }, at * 1000));
+    });
+    tunOn = x.k; tunRender();
+    const end = parts[parts.length - 1][1] + dur;
+    tunTimers.push(setTimeout(() => { tunTimers = []; tunNodes = []; tunOn = null; tunRender(); }, end * 1000 + 100));
+  }
+  $('fqTunMode').addEventListener('click', e => {
+    const b = e.target.closest('[data-tmode]'); if (!b) return;
+    tmode = b.dataset.tmode; try { localStorage.setItem('chordroom-tun', tmode); } catch (e) {}
+    tunRender();
+  });
+  $('fqTunKb').addEventListener('click', e => { const k = e.target.closest('[data-tk]'); if (k && +k.dataset.tk) playTun(+k.dataset.tk); });
+  $('fqTuns').addEventListener('click', e => { const b = e.target.closest('[data-tun]'); if (b) playTun(b.dataset.tun); });
 
   let sweep = null;
   function startSweep() {
@@ -2081,13 +2247,13 @@ const I18N = (() => {
       e.preventDefault();
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
       snd ? stopSound() : startSound();
-    } else if (e.key === 'Escape') stopSound();
+    } else if (e.key === 'Escape') { stopSound(); stopTun(); }
   });
-  addEventListener('chordroom:view', e => { if (e.detail !== 'frequency') stopSound(); });
+  addEventListener('chordroom:view', e => { if (e.detail !== 'frequency') { stopSound(); stopTun(); } });
 
   new ResizeObserver(() => { drawCurve(); drawWave(); drawLadder(); }).observe($('fqFig'));
   new ResizeObserver(() => drawLadder()).observe(svgL.parentNode);
-  I18N.on(() => { fillSelects(); drawCurve(); table(); stats(); drawLadder(); listenBtn(); });
+  I18N.on(() => { fillSelects(); drawCurve(); table(); stats(); drawLadder(); listenBtn(); tunRender(); });
 
   $('fqRoot').value = st.root;
   $('fqRatio').value = st.ratio;
